@@ -2,8 +2,14 @@ extends Control
 
 signal start_training_requested(mode: String)
 
+const SETTINGS_PATH := "user://player_settings.cfg"
 var mode_select: OptionButton
 var status_label: Label
+var player_name_input: LineEdit
+var settings_panel: PanelContainer
+var sensitivity_slider: HSlider
+var master_volume_slider: HSlider
+var graphics_select: OptionButton
 
 func _ready() -> void:
 	_build()
@@ -35,17 +41,23 @@ func _build() -> void:
 	spacer.custom_minimum_size.y = 28
 	left.add_child(spacer)
 	left.add_child(_label("LOCAL DEVELOPMENT BUILD", 13, Color(0.95, 0.72, 0.28)))
-	status_label = _label("Online services are not connected yet.", 14, Color(0.72, 0.79, 0.87))
+	status_label = _label("Offline training is available. Online services are not connected.", 14, Color(0.72, 0.79, 0.87))
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(status_label)
 
 	var right_panel := PanelContainer.new()
-	right_panel.custom_minimum_size = Vector2(330, 0)
+	right_panel.custom_minimum_size = Vector2(350, 0)
 	layout.add_child(right_panel)
 	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 14)
+	right.add_theme_constant_override("separation", 12)
 	right_panel.add_child(right)
 	right.add_child(_label("PLAYER LOBBY", 24))
-	right.add_child(_label("Guest Player  |  Level 1", 14, Color(0.72, 0.79, 0.87)))
+	player_name_input = LineEdit.new()
+	player_name_input.placeholder_text = "Enter player name"
+	player_name_input.max_length = 20
+	player_name_input.text = _load_setting("profile", "display_name", "Guest Player")
+	right.add_child(player_name_input)
+	right.add_child(_label("LOCAL PROFILE  |  LEVEL 1", 12, Color(0.72, 0.79, 0.87)))
 	right.add_child(HSeparator.new())
 	right.add_child(_label("SELECT MODE", 13))
 	mode_select = OptionButton.new()
@@ -77,17 +89,95 @@ func _build() -> void:
 	right.add_child(settings)
 	right.add_spacer(false)
 	right.add_child(_label("Build status: Offline prototype", 12, Color(0.72, 0.79, 0.87)))
+	_build_settings_panel()
+
+func _build_settings_panel() -> void:
+	settings_panel = PanelContainer.new()
+	settings_panel.visible = false
+	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	settings_panel.offset_left = -220
+	settings_panel.offset_top = -190
+	settings_panel.offset_right = 220
+	settings_panel.offset_bottom = 190
+	add_child(settings_panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	settings_panel.add_child(content)
+	content.add_child(_label("GAME SETTINGS", 22))
+	content.add_child(_label("Look sensitivity", 13))
+	sensitivity_slider = HSlider.new()
+	sensitivity_slider.min_value = 0.001
+	sensitivity_slider.max_value = 0.006
+	sensitivity_slider.step = 0.0005
+	sensitivity_slider.value = float(_load_setting("controls", "sensitivity", 0.0025))
+	content.add_child(sensitivity_slider)
+	content.add_child(_label("Master volume", 13))
+	master_volume_slider = HSlider.new()
+	master_volume_slider.min_value = 0.0
+	master_volume_slider.max_value = 1.0
+	master_volume_slider.step = 0.05
+	master_volume_slider.value = float(_load_setting("audio", "master_volume", 0.8))
+	content.add_child(master_volume_slider)
+	content.add_child(_label("Graphics preset", 13))
+	graphics_select = OptionButton.new()
+	graphics_select.add_item("Low")
+	graphics_select.add_item("Balanced")
+	graphics_select.add_item("High")
+	graphics_select.select(int(_load_setting("graphics", "preset", 1)))
+	content.add_child(graphics_select)
+	var save_button := Button.new()
+	save_button.text = "SAVE SETTINGS"
+	save_button.pressed.connect(_save_settings)
+	content.add_child(save_button)
+	var close_button := Button.new()
+	close_button.text = "CLOSE"
+	close_button.pressed.connect(func(): settings_panel.visible = false)
+	content.add_child(close_button)
 
 func _on_play_pressed() -> void:
+	_save_profile()
 	var mode_names := ["TRAINING", "SOLO", "DUO", "SQUAD"]
 	var selected_mode := mode_names[mode_select.selected]
 	if selected_mode != "TRAINING":
-		status_label.text = "Online matchmaking is not available yet. Training is ready for local testing."
+		status_label.text = "Online matchmaking is not available yet. Select Training for local play."
 		return
 	start_training_requested.emit(selected_mode)
 
 func _show_settings() -> void:
-	status_label.text = "Settings will be expanded with saved controls, graphics and audio preferences."
+	settings_panel.visible = true
+
+func _save_settings() -> void:
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value("controls", "sensitivity", sensitivity_slider.value)
+	config.set_value("audio", "master_volume", master_volume_slider.value)
+	config.set_value("graphics", "preset", graphics_select.selected)
+	config.set_value("profile", "display_name", _safe_player_name())
+	var error := config.save(SETTINGS_PATH)
+	if error == OK:
+		var bus := AudioServer.get_bus_index("Master")
+		if bus >= 0:
+			AudioServer.set_bus_volume_linear(bus, master_volume_slider.value)
+		status_label.text = "Settings saved on this device."
+		settings_panel.visible = false
+	else:
+		status_label.text = "Could not save settings. Check available device storage."
+
+func _save_profile() -> void:
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value("profile", "display_name", _safe_player_name())
+	config.save(SETTINGS_PATH)
+
+func _safe_player_name() -> String:
+	var value := player_name_input.text.strip_edges()
+	return value if not value.is_empty() else "Guest Player"
+
+func _load_setting(section: String, key: String, fallback: Variant) -> Variant:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) == OK:
+		return config.get_value(section, key, fallback)
+	return fallback
 
 func _label(value: String, font_size: int, tint: Color = Color(0.94, 0.97, 1.0)) -> Label:
 	var label := Label.new()
