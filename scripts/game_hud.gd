@@ -3,15 +3,18 @@ extends Control
 var match_seconds := 0.0
 var paused := false
 var timer_label: Label
+var zone_label: Label
 var health_bar: ProgressBar
 var armor_label: Label
 var ammo_label: Label
 var pause_panel: PanelContainer
 var local_player: Node
+var safe_zone: Node
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	local_player = get_parent().get_parent().get_node_or_null("LocalPlayer")
+	safe_zone = get_parent().get_parent().get_node_or_null("SafeZone")
 	_build_hud()
 	set_process(true)
 
@@ -34,6 +37,9 @@ func _build_hud() -> void:
 	top.offset_bottom = 64
 	add_child(top)
 	top.add_child(_label("ROYAL GORKHA BATTLE", 20))
+	top.add_spacer(false)
+	zone_label = _label("ZONE 1  |  01:30", 16)
+	top.add_child(zone_label)
 	top.add_spacer(false)
 	timer_label = _label("TRAINING  00:00", 18)
 	top.add_child(timer_label)
@@ -99,7 +105,7 @@ func _build_pause_panel() -> void:
 	sensitivity.value = 0.0025
 	sensitivity.value_changed.connect(_on_sensitivity_changed)
 	content.add_child(sensitivity)
-	var hint := _label("WASD Move  |  Shift Sprint  |  Space Jump\nMouse Fire  |  R Reload  |  Esc Pause", 11)
+	var hint := _label("WASD Move  |  Shift Sprint  |  Space Jump\nMouse Fire  |  R Reload  |  E Collect  |  Esc Pause", 11)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(hint)
 
@@ -117,6 +123,8 @@ func _update_labels() -> void:
 	if timer_label:
 		var seconds := int(match_seconds)
 		timer_label.text = "TRAINING  %02d:%02d" % [seconds / 60, seconds % 60]
+	if is_instance_valid(safe_zone):
+		zone_label.text = safe_zone.get_status_text()
 	if is_instance_valid(local_player):
 		health_bar.value = local_player.health
 		armor_label.text = "ARMOR  %d" % local_player.armor
