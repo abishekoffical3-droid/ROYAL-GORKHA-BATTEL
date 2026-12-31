@@ -1,4 +1,5 @@
 import Fastify, { type FastifyRequest } from "fastify";
+import rateLimit from "@fastify/rate-limit";
 import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -31,6 +32,8 @@ const pool = databaseUrl ? new Pool({
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("PORT must be a valid TCP port.");
 }
+
+await app.register(rateLimit, { global: true, max: 120, timeWindow: "1 minute" });
 
 type AuthUser = { id: string; username: string };
 type AuthRequest = FastifyRequest & { authUser?: AuthUser };
@@ -117,7 +120,9 @@ app.get("/", async () => ({
   endpoints: ["/health", "/v1/auth/register", "/v1/auth/login", "/v1/me", "/v1/friends", "/v1/matchmaking/queue"]
 }));
 
-app.post<{ Body: { username: string; password: string; displayName?: string } }>("/v1/auth/register", async (request, reply) => {
+app.post<{ Body: { username: string; password: string; displayName?: string } }>("/v1/auth/register", {
+  config: { rateLimit: { max: 8, timeWindow: "15 minutes" } }
+}, async (request, reply) => {
   const db = databaseRequired();
   const { username, password, displayName } = request.body ?? {};
   if (typeof username !== "string" || !/^[A-Za-z0-9_]{3,20}$/.test(username)) {
@@ -153,7 +158,9 @@ app.post<{ Body: { username: string; password: string; displayName?: string } }>
   }
 });
 
-app.post<{ Body: { username: string; password: string } }>("/v1/auth/login", async (request, reply) => {
+app.post<{ Body: { username: string; password: string } }>("/v1/auth/login", {
+  config: { rateLimit: { max: 8, timeWindow: "15 minutes" } }
+}, async (request, reply) => {
   const db = databaseRequired();
   const { username, password } = request.body ?? {};
   if (typeof username !== "string" || typeof password !== "string") {
