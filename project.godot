@@ -9,6 +9,7 @@ config/description="An original Nepal-inspired 3D battle royale game for Android
 
 [autoload]
 LocalProgression="*res://scripts/local_progression.gd"
+LANParty="*res://scripts/lan_party.gd"
 
 [display]
 window/size/viewport_width=1280
