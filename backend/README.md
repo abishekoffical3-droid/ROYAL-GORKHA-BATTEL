@@ -35,7 +35,7 @@ curl http://localhost:8080/health
 ## Production build
 
 ```sh
-npm ci
+npm install
 npm run build
 npm start
 ```
