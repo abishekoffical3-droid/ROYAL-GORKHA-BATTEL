@@ -58,6 +58,15 @@ func _apply_saved_appearance() -> void:
 		material.albedo_color = character_colors[character_index] * cosmetic_tints[cosmetic_index]
 		material.roughness = 0.82
 		body.material_override = material
+		var head := get_node_or_null("HeadMesh") as MeshInstance3D
+		if head:
+			var head_material := StandardMaterial3D.new()
+			head_material.albedo_color = Color(0.72, 0.48, 0.34) if character_index != 1 else Color(0.58, 0.37, 0.28)
+			head_material.roughness = 0.9
+			head.material_override = head_material
+		var collar := get_node_or_null("CollarMesh") as MeshInstance3D
+		if collar:
+			collar.material_override = material
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
