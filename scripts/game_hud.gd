@@ -1,25 +1,24 @@
 extends Control
 
-var health := 100
-var armor := 0
-var ammo_in_mag := 30
-var reserve_ammo := 90
-var match_seconds := 0
+var match_seconds := 0.0
 var paused := false
 var timer_label: Label
 var health_bar: ProgressBar
 var armor_label: Label
 var ammo_label: Label
 var pause_panel: PanelContainer
+var local_player: Node
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	local_player = get_parent().get_parent().get_node_or_null("LocalPlayer")
 	_build_hud()
 	set_process(true)
 
 func _process(delta: float) -> void:
 	if not paused:
-		match_seconds += int(delta)
-		_update_labels()
+		match_seconds += delta
+	_update_labels()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -34,9 +33,7 @@ func _build_hud() -> void:
 	top.offset_right = -24
 	top.offset_bottom = 64
 	add_child(top)
-
-	var title := _label("ROYAL GORKHA BATTLE", 20)
-	top.add_child(title)
+	top.add_child(_label("ROYAL GORKHA BATTLE", 20))
 	top.add_spacer(false)
 	timer_label = _label("TRAINING  00:00", 18)
 	top.add_child(timer_label)
@@ -48,7 +45,6 @@ func _build_hud() -> void:
 	bottom.offset_right = -24
 	bottom.offset_bottom = -20
 	add_child(bottom)
-
 	var status := VBoxContainer.new()
 	status.custom_minimum_size.x = 260
 	bottom.add_child(status)
@@ -56,13 +52,12 @@ func _build_hud() -> void:
 	health_bar = ProgressBar.new()
 	health_bar.custom_minimum_size = Vector2(240, 18)
 	health_bar.max_value = 100
-	health_bar.value = health
 	health_bar.show_percentage = false
 	status.add_child(health_bar)
 	armor_label = _label("ARMOR  0", 13)
 	status.add_child(armor_label)
 	bottom.add_spacer(false)
-	ammo_label = _label("RIFLE  |  30 / 90", 20)
+	ammo_label = _label("KUKRI-AR  |  30 / 90", 20)
 	bottom.add_child(ammo_label)
 
 	var crosshair := _label("+", 28)
@@ -74,17 +69,16 @@ func _build_hud() -> void:
 	crosshair.offset_right = 20
 	crosshair.offset_bottom = 24
 	add_child(crosshair)
-
 	_build_pause_panel()
 
 func _build_pause_panel() -> void:
 	pause_panel = PanelContainer.new()
 	pause_panel.visible = false
 	pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	pause_panel.offset_left = -170
-	pause_panel.offset_top = -150
-	pause_panel.offset_right = 170
-	pause_panel.offset_bottom = 150
+	pause_panel.offset_left = -190
+	pause_panel.offset_top = -155
+	pause_panel.offset_right = 190
+	pause_panel.offset_bottom = 155
 	add_child(pause_panel)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 12)
@@ -92,13 +86,12 @@ func _build_pause_panel() -> void:
 	var heading := _label("PAUSED", 24)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(heading)
-	content.add_child(_label("Training session", 14))
+	content.add_child(_label("Training session settings", 14))
 	var resume := Button.new()
 	resume.text = "RESUME"
 	resume.pressed.connect(func(): _set_paused(false))
 	content.add_child(resume)
-	var sensitivity_text := _label("Look sensitivity", 14)
-	content.add_child(sensitivity_text)
+	content.add_child(_label("Look sensitivity", 14))
 	var sensitivity := HSlider.new()
 	sensitivity.min_value = 0.001
 	sensitivity.max_value = 0.006
@@ -106,13 +99,12 @@ func _build_pause_panel() -> void:
 	sensitivity.value = 0.0025
 	sensitivity.value_changed.connect(_on_sensitivity_changed)
 	content.add_child(sensitivity)
-	var hint := _label("WASD Move  |  Shift Sprint  |  Space Jump  |  Esc Pause", 11)
+	var hint := _label("WASD Move  |  Shift Sprint  |  Space Jump\nMouse Fire  |  R Reload  |  Esc Pause", 11)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(hint)
 
 func _on_sensitivity_changed(value: float) -> void:
-	var local_player := get_parent().get_node_or_null("LocalPlayer")
-	if local_player != null:
+	if is_instance_valid(local_player):
 		local_player.mouse_sensitivity = value
 
 func _set_paused(value: bool) -> void:
@@ -123,13 +115,12 @@ func _set_paused(value: bool) -> void:
 
 func _update_labels() -> void:
 	if timer_label:
-		timer_label.text = "TRAINING  %02d:%02d" % [match_seconds / 60, match_seconds % 60]
-	if health_bar:
-		health_bar.value = health
-	if armor_label:
-		armor_label.text = "ARMOR  %d" % armor
-	if ammo_label:
-		ammo_label.text = "RIFLE  |  %d / %d" % [ammo_in_mag, reserve_ammo]
+		var seconds := int(match_seconds)
+		timer_label.text = "TRAINING  %02d:%02d" % [seconds / 60, seconds % 60]
+	if is_instance_valid(local_player):
+		health_bar.value = local_player.health
+		armor_label.text = "ARMOR  %d" % local_player.armor
+		ammo_label.text = "%s  |  %d / %d" % [local_player.weapon_name, local_player.magazine_ammo, local_player.reserve_ammo]
 
 func _label(value: String, font_size: int) -> Label:
 	var label := Label.new()
