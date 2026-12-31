@@ -12,6 +12,7 @@ var ammo_label: Label
 var pause_panel: PanelContainer
 var local_player: Node
 var safe_zone: Node
+var profile_label: Label
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -38,7 +39,12 @@ func _build_hud() -> void:
 	top.offset_right = -24
 	top.offset_bottom = 64
 	add_child(top)
-	top.add_child(_label("ROYAL GORKHA BATTLE", 20))
+	profile_label = _label("ROYAL GORKHA BATTLE", 20)
+	top.add_child(profile_label)
+	var profile_config := ConfigFile.new()
+	if profile_config.load("user://player_settings.cfg") == OK:
+		var player_name := str(profile_config.get_value("profile", "display_name", "Guest Player"))
+		profile_label.text = "ROYAL GORKHA  |  " + player_name
 	top.add_spacer(false)
 	zone_label = _label("ZONE 1  |  01:30", 16)
 	top.add_child(zone_label)
