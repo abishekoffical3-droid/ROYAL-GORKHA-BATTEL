@@ -1,8 +1,8 @@
 {
   "name": "royal-gorkha-battle-backend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Backend API foundation for ROYAL GORKHA BATTLE",
+  "description": "PostgreSQL-backed account, social and matchmaking-queue API for ROYAL GORKHA BATTLE",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -14,10 +14,12 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "fastify": "^5.2.1"
+    "fastify": "^5.2.1",
+    "pg": "^8.13.3"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
+    "@types/pg": "^8.11.11",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3"
   }
