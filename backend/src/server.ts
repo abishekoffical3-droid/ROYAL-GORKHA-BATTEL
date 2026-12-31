@@ -99,7 +99,7 @@ function authenticate(request: AuthRequest): AuthUser {
 app.setErrorHandler((error, _request, reply) => {
   const status = (error as { statusCode?: number }).statusCode;
   if (status && status >= 400 && status < 500) {
-    void reply.code(status).send({ error: error.message });
+    void reply.code(status).send({ error: error instanceof Error ? error.message : "Request failed." });
     return;
   }
   app.log.error(error);
