@@ -17,7 +17,7 @@ The repository currently includes:
 - Original weapon and item catalog data.
 - Fastify/TypeScript backend foundation, PostgreSQL initial schema and backend CI.
 
-The lobby, progression and local gameplay features are development foundations. Character visuals are still procedural placeholder geometry rather than finished art/animation; the party room is a UI preview only; and online login, friends, matchmaking and multiplayer are not connected. The game has **not yet been verified as a complete playable build** and is not an online multiplayer release.
+The lobby, progression and local gameplay features are development foundations. Character visuals are still procedural placeholder geometry rather than finished art/animation; the party room is a UI preview only; and online account login, internet matchmaking, authoritative dedicated servers and full synchronized match gameplay are not connected. LAN party connectivity is a same-network lobby foundation only, not a public online service. The game has **not yet been verified as a complete playable build** and is not an online multiplayer release.
 
 ## Planned game systems
 
