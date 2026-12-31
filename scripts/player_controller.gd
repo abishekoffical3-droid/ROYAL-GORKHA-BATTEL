@@ -1,12 +1,15 @@
 extends CharacterBody3D
 class_name BattlePlayer
 
+signal eliminated
+
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 8.0
 @export var jump_velocity: float = 5.0
 @export var mouse_sensitivity: float = 0.0025
 
 var health: int = 100
+var is_eliminated := false
 var armor: int = 0
 var magazine_ammo: int = 30
 var reserve_ammo: int = 90
@@ -85,6 +88,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_try_pickup()
 
 func _physics_process(delta: float) -> void:
+	if is_eliminated:
+		velocity = Vector3.ZERO
+		return
 	_fire_cooldown = maxf(0.0, _fire_cooldown - delta)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -102,7 +108,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func _fire() -> void:
-	if _is_reloading or _fire_cooldown > 0.0 or magazine_ammo <= 0:
+	if is_eliminated or _is_reloading or _fire_cooldown > 0.0 or magazine_ammo <= 0:
 		return
 	magazine_ammo -= 1
 	_fire_cooldown = fire_interval
@@ -117,7 +123,7 @@ func _fire() -> void:
 			collider.call("take_damage", weapon_damage)
 
 func _reload() -> void:
-	if _is_reloading or magazine_ammo >= 30 or reserve_ammo <= 0:
+	if is_eliminated or _is_reloading or magazine_ammo >= 30 or reserve_ammo <= 0:
 		return
 	_is_reloading = true
 	await get_tree().create_timer(reload_duration).timeout
@@ -134,11 +140,17 @@ func _try_pickup() -> void:
 			return
 
 func apply_damage(amount: int) -> void:
+	if is_eliminated:
+		return
 	var remaining := maxi(0, amount)
 	var absorbed := mini(armor, remaining)
 	armor -= absorbed
 	remaining -= absorbed
 	health = maxi(0, health - remaining)
+	if health == 0:
+		is_eliminated = true
+		velocity = Vector3.ZERO
+		eliminated.emit()
 
 func add_ammo(amount: int) -> void:
 	reserve_ammo = mini(240, reserve_ammo + maxi(0, amount))
