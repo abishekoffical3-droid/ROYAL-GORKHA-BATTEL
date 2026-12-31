@@ -18,6 +18,8 @@ var party_panel: PanelContainer
 var progress_panel: PanelContainer
 var progress_label: Label
 var mission_list: VBoxContainer
+var party_status_label: Label
+var party_address_input: LineEdit
 
 func _ready() -> void:
 	_build()
@@ -81,7 +83,7 @@ func _build() -> void:
 	right.add_child(play)
 	var party := Button.new()
 	party.text = "PARTY"
-	party.pressed.connect(func(): party_panel.visible = true)
+	party.pressed.connect(_show_party)
 	right.add_child(party)
 	var character := Button.new()
 	character.text = "CHARACTER"
@@ -106,6 +108,7 @@ func _build() -> void:
 	_build_collection_panel()
 	_build_party_panel()
 	_build_progress_panel()
+	LANParty.party_status_changed.connect(_on_party_status_changed)
 	_apply_graphics_preset(int(_load_setting("graphics", "preset", 1)))
 
 func _build_settings_panel() -> void:
@@ -260,15 +263,39 @@ func _build_party_panel() -> void:
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 10)
 	party_panel.add_child(content)
-	content.add_child(_label("PARTY ROOM", 22))
-	content.add_child(_label("LOCAL PREVIEW - online invites are not connected.", 12, Color(0.72, 0.79, 0.87)))
+	content.add_child(_label("PARTY ROOM - LOCAL NETWORK", 22))
+	content.add_child(_label("Host or join on the same Wi-Fi/LAN. Internet matchmaking is not included.", 12, Color(0.72, 0.79, 0.87)))
 	content.add_child(_label("Party leader: " + _safe_player_name(), 14))
-	content.add_child(_label("Slots: 1 / 4", 14))
-	content.add_child(_label("Friends and invite service: planned", 12, Color(0.72, 0.79, 0.87)))
+	party_status_label = _label(LANParty.get_status_message(), 12, Color(0.35, 0.85, 0.68))
+	party_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(party_status_label)
+	party_address_input = LineEdit.new()
+	party_address_input.placeholder_text = "Host local IP address (e.g. 192.168.1.5)"
+	content.add_child(party_address_input)
+	var host_button := Button.new()
+	host_button.text = "HOST PARTY"
+	host_button.pressed.connect(func(): LANParty.host_party())
+	content.add_child(host_button)
+	var join_button := Button.new()
+	join_button.text = "JOIN PARTY"
+	join_button.pressed.connect(func(): LANParty.join_party(party_address_input.text))
+	content.add_child(join_button)
+	var disconnect_button := Button.new()
+	disconnect_button.text = "DISCONNECT"
+	disconnect_button.pressed.connect(func(): LANParty.disconnect_party())
+	content.add_child(disconnect_button)
 	var close := Button.new()
 	close.text = "CLOSE"
 	close.pressed.connect(func(): party_panel.visible = false)
 	content.add_child(close)
+
+func _show_party() -> void:
+	party_panel.visible = true
+	_on_party_status_changed(LANParty.get_status_message())
+
+func _on_party_status_changed(message: String) -> void:
+	if is_instance_valid(party_status_label):
+		party_status_label.text = message + "\nPlayers: %d / 4" % LANParty.get_party_count()
 
 func _make_overlay_panel(rect: Rect2) -> PanelContainer:
 	var panel := PanelContainer.new()
