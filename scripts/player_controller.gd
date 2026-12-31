@@ -6,8 +6,20 @@ class_name BattlePlayer
 @export var jump_velocity: float = 5.0
 @export var mouse_sensitivity: float = 0.0025
 
+var health: int = 100
+var armor: int = 0
+var magazine_ammo: int = 30
+var reserve_ammo: int = 90
+var weapon_name: String = "KUKRI-AR"
+var weapon_damage: int = 24
+var fire_interval: float = 0.12
+var reload_duration: float = 2.2
+var _fire_cooldown := 0.0
+var _is_reloading := false
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+
 @onready var camera_pivot: Node3D = $CameraPivot
+@onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 
 func _ready() -> void:
 	_ensure_input_actions()
@@ -18,10 +30,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		camera_pivot.rotate_x(-event.relative.y * mouse_sensitivity)
 		camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, deg_to_rad(-55), deg_to_rad(45))
-	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_fire()
+	elif event.is_action_pressed("player_reload"):
+		_reload()
 
 func _physics_process(delta: float) -> void:
+	_fire_cooldown = maxf(0.0, _fire_cooldown - delta)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("player_jump"):
@@ -38,6 +53,43 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 6.0 * delta)
 	move_and_slide()
 
+func _fire() -> void:
+	if _is_reloading or _fire_cooldown > 0.0 or magazine_ammo <= 0:
+		return
+	magazine_ammo -= 1
+	_fire_cooldown = fire_interval
+	var origin := camera.global_position
+	var target := origin + (-camera.global_transform.basis.z * 120.0)
+	var query := PhysicsRayQueryParameters3D.create(origin, target)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var collider: Object = hit.get("collider")
+		if collider != null and collider.has_method("take_damage"):
+			collider.call("take_damage", weapon_damage)
+		print("Training shot registered.")
+
+func _reload() -> void:
+	if _is_reloading or magazine_ammo >= 30 or reserve_ammo <= 0:
+		return
+	_is_reloading = true
+	await get_tree().create_timer(reload_duration).timeout
+	var needed := 30 - magazine_ammo
+	var loaded := mini(needed, reserve_ammo)
+	magazine_ammo += loaded
+	reserve_ammo -= loaded
+	_is_reloading = false
+
+func apply_damage(amount: int) -> void:
+	var remaining := maxi(0, amount)
+	var absorbed := mini(armor, remaining)
+	armor -= absorbed
+	remaining -= absorbed
+	health = maxi(0, health - remaining)
+
+func add_ammo(amount: int) -> void:
+	reserve_ammo = mini(240, reserve_ammo + maxi(0, amount))
+
 func _ensure_input_actions() -> void:
 	_add_key_action("player_forward", KEY_W)
 	_add_key_action("player_back", KEY_S)
@@ -45,6 +97,7 @@ func _ensure_input_actions() -> void:
 	_add_key_action("player_right", KEY_D)
 	_add_key_action("player_sprint", KEY_SHIFT)
 	_add_key_action("player_jump", KEY_SPACE)
+	_add_key_action("player_reload", KEY_R)
 
 func _add_key_action(action_name: String, keycode: Key) -> void:
 	if not InputMap.has_action(action_name):
