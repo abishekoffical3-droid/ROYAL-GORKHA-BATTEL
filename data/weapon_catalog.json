@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "note": "Original fictional game balance data. Values are prototype placeholders, not real-world specifications.",
+  "weapons": [
+    {"id":"rg_assault_01","name":"KUKRI-AR","category":"assault_rifle","magazine":30,"reserve":90,"damage":24,"fire_mode":"auto","reload_seconds":2.2},
+    {"id":"rg_scout_01","name":"HIMAL-SCOUT","category":"marksman","magazine":12,"reserve":48,"damage":38,"fire_mode":"semi_auto","reload_seconds":2.0},
+    {"id":"rg_support_01","name":"VALLEY-SUPPORT","category":"support","magazine":40,"reserve":120,"damage":18,"fire_mode":"auto","reload_seconds":2.8},
+    {"id":"rg_sidearm_01","name":"TRAIL-SIDEARM","category":"sidearm","magazine":15,"reserve":60,"damage":16,"fire_mode":"semi_auto","reload_seconds":1.5}
+  ]
+}
