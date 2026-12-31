@@ -17,7 +17,7 @@ The repository currently includes:
 - Original weapon and item catalog data.
 - Fastify/TypeScript backend foundation, PostgreSQL initial schema and backend CI.
 
-The lobby and local profile features are development foundations. Character models are still placeholder geometry, the party room is a UI preview only, and online login, friends, matchmaking and multiplayer are not connected. The game has **not yet been verified as a complete playable build** and is not an online multiplayer release.
+The lobby, progression and local gameplay features are development foundations. Character visuals are still procedural placeholder geometry rather than finished art/animation; the party room is a UI preview only; and online login, friends, matchmaking and multiplayer are not connected. The game has **not yet been verified as a complete playable build** and is not an online multiplayer release.
 
 ## Planned game systems
 
@@ -25,11 +25,12 @@ The lobby and local profile features are development foundations. Character mode
 - Local character selection, cosmetic collection/equip state, party-room preview and saved settings.
 - Solo, Duo and Squad queues.
 - Matchmaking and dedicated authoritative game servers.
-- Original large-scale Nepal-inspired maps and points of interest.
+- Expanded Gorkha Highlands greybox with pine trees, market buildings, terrace details and named landmarks.
+- Original large-scale Nepal-inspired maps and points of interest (full art pass remains planned).
 - Loot, inventory, equipment and weapon balancing.
 - Safe-zone phases, combat, spectating and match results.
 - Online progression, missions, guilds, social features, cosmetics catalog and accessibility.
-- Android touch controls, performance profiles and device testing.
+- Android touch-control refinement, performance profiling, accessibility and device testing.
 
 ## Prototype desktop controls
 
