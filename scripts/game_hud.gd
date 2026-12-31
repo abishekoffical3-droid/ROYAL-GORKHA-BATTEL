@@ -110,7 +110,11 @@ func _build_pause_panel() -> void:
 	sensitivity.min_value = 0.001
 	sensitivity.max_value = 0.006
 	sensitivity.step = 0.0005
-	sensitivity.value = 0.0025
+	var saved_settings := ConfigFile.new()
+	if saved_settings.load("user://player_settings.cfg") == OK:
+		sensitivity.value = float(saved_settings.get_value("controls", "sensitivity", 0.0025))
+	else:
+		sensitivity.value = 0.0025
 	sensitivity.value_changed.connect(_on_sensitivity_changed)
 	content.add_child(sensitivity)
 	var hint := _label("WASD Move  |  Shift Sprint  |  Space Jump\nMouse Fire  |  R Reload  |  E Collect  |  Esc Pause", 11)
@@ -127,6 +131,10 @@ func _build_pause_panel() -> void:
 func _on_sensitivity_changed(value: float) -> void:
 	if is_instance_valid(local_player):
 		local_player.mouse_sensitivity = value
+	var config := ConfigFile.new()
+	config.load("user://player_settings.cfg")
+	config.set_value("controls", "sensitivity", value)
+	config.save("user://player_settings.cfg")
 
 func _set_paused(value: bool) -> void:
 	paused = value
