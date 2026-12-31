@@ -20,6 +20,10 @@ func build_world() -> void:
 	_add_pickup("Armor Plate", "armor", 25, Vector3(-5, 0.6, 16), Color(0.22, 0.55, 0.88))
 	_add_pickup("Field Med Kit", "medkit", 35, Vector3(8, 0.6, 24), Color(0.22, 0.78, 0.42))
 	_add_scenery()
+	_add_box("MarketRoad", Vector3(-20, 0.025, -17), Vector3(24, 0.08, 3.2), Color(0.34, 0.31, 0.26), false)
+	_add_box("CitadelTrail", Vector3(0, 0.03, -30), Vector3(3.0, 0.08, 20), Color(0.38, 0.34, 0.28), false)
+	_add_box("RiverPathWest", Vector3(-8, 0.025, 8), Vector3(12, 0.08, 2.2), Color(0.37, 0.33, 0.27), false)
+	_add_box("RiverPathEast", Vector3(8, 0.025, 8), Vector3(12, 0.08, 2.2), Color(0.37, 0.33, 0.27), false)
 
 func _add_scenery() -> void:
 	var tree_positions := [
@@ -34,6 +38,13 @@ func _add_scenery() -> void:
 	_add_house("MarketHouse_A", Vector3(-29, 0, -10), Color(0.62, 0.48, 0.34))
 	_add_house("MarketHouse_B", Vector3(-18, 0, -15), Color(0.55, 0.42, 0.31))
 	_add_house("MarketHouse_C", Vector3(-25, 0, -24), Color(0.67, 0.54, 0.39))
+	_add_lamp_post("MarketLamp_A", Vector3(-34, 0, -17))
+	_add_lamp_post("MarketLamp_B", Vector3(-14, 0, -20))
+	_add_lamp_post("BridgeLamp_A", Vector3(-8, 0, 8))
+	_add_lamp_post("BridgeLamp_B", Vector3(8, 0, 8))
+	_add_rock_cluster(Vector3(-38, 0, 28))
+	_add_rock_cluster(Vector3(36, 0, -30))
+	_add_rock_cluster(Vector3(14, 0, 38))
 	for i in range(5):
 		var terrace := MeshInstance3D.new()
 		terrace.name = "TerraceWall_%02d" % i
@@ -104,6 +115,87 @@ func _add_house(house_name: String, location: Vector3, wall_color: Color) -> voi
 	collision.shape = shape
 	collision.position.y = 1.6
 	house.add_child(collision)
+	var door := MeshInstance3D.new()
+	var door_mesh := BoxMesh.new()
+	door_mesh.size = Vector3(1.0, 2.25, 0.12)
+	door.mesh = door_mesh
+	door.position = Vector3(0, 1.12, -2.56)
+	var door_material := StandardMaterial3D.new()
+	door_material.albedo_color = Color(0.22, 0.15, 0.10)
+	door.material_override = door_material
+	house.add_child(door)
+	for side in [-1.0, 1.0]:
+		var window_frame := MeshInstance3D.new()
+		var frame_mesh := BoxMesh.new()
+		frame_mesh.size = Vector3(1.25, 1.0, 0.14)
+		window_frame.mesh = frame_mesh
+		window_frame.position = Vector3(side * 1.85, 1.9, -2.58)
+		var frame_material := StandardMaterial3D.new()
+		frame_material.albedo_color = Color(0.18, 0.15, 0.12)
+		window_frame.material_override = frame_material
+		house.add_child(window_frame)
+		var window_glass := MeshInstance3D.new()
+		var glass_mesh := BoxMesh.new()
+		glass_mesh.size = Vector3(0.94, 0.72, 0.05)
+		window_glass.mesh = glass_mesh
+		window_glass.position = Vector3(side * 1.85, 1.9, -2.66)
+		var glass_material := StandardMaterial3D.new()
+		glass_material.albedo_color = Color(0.22, 0.39, 0.43)
+		glass_material.roughness = 0.35
+		window_glass.material_override = glass_material
+		house.add_child(window_glass)
+	var eave := MeshInstance3D.new()
+	var eave_mesh := BoxMesh.new()
+	eave_mesh.size = Vector3(7.0, 0.18, 6.0)
+	eave.mesh = eave_mesh
+	eave.position = Vector3(0, 3.05, 0)
+	var eave_material := StandardMaterial3D.new()
+	eave_material.albedo_color = Color(0.31, 0.24, 0.18)
+	eave.material_override = eave_material
+	house.add_child(eave)
+
+func _add_lamp_post(lamp_name: String, location: Vector3) -> void:
+	var lamp := Node3D.new()
+	lamp.name = lamp_name
+	lamp.position = location
+	add_child(lamp)
+	var post := MeshInstance3D.new()
+	var post_mesh := CylinderMesh.new()
+	post_mesh.top_radius = 0.07
+	post_mesh.bottom_radius = 0.10
+	post_mesh.height = 2.8
+	post.mesh = post_mesh
+	post.position.y = 1.4
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.16, 0.18, 0.17)
+	post.material_override = metal
+	lamp.add_child(post)
+	var lantern := MeshInstance3D.new()
+	var lantern_mesh := BoxMesh.new()
+	lantern_mesh.size = Vector3(0.38, 0.32, 0.38)
+	lantern.mesh = lantern_mesh
+	lantern.position.y = 2.92
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.88, 0.68, 0.35)
+	glow.emission_enabled = true
+	glow.emission = Color(0.45, 0.25, 0.08)
+	lantern.material_override = glow
+	lamp.add_child(lantern)
+
+func _add_rock_cluster(location: Vector3) -> void:
+	for i in range(4):
+		var rock := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.8 + float(i % 2) * 0.25
+		mesh.height = mesh.radius * 1.3
+		rock.mesh = mesh
+		rock.position = location + Vector3(float(i) * 0.8 - 1.2, 0.35, float(i % 2) * 0.7)
+		rock.scale = Vector3(1.2, 0.75, 0.9)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.32 + float(i) * 0.025, 0.33, 0.31)
+		material.roughness = 1.0
+		rock.material_override = material
+		add_child(rock)
 
 func _add_pickup(item_name: String, item_type: String, amount: int, location: Vector3, tint: Color) -> void:
 	var pickup := Area3D.new()
