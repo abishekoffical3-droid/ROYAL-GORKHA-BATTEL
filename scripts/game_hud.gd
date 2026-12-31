@@ -16,6 +16,7 @@ var profile_label: Label
 var results_panel: PanelContainer
 var results_text: Label
 var session_recorded := false
+const MinimapScript = preload("res://scripts/minimap.gd")
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -77,6 +78,15 @@ func _build_hud() -> void:
 	ammo_label = _label("KUKRI-AR  |  30 / 90", 20)
 	bottom.add_child(ammo_label)
 
+	var minimap := Control.new()
+	minimap.set_script(MinimapScript)
+	minimap.tracked_player = local_player as Node3D
+	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	minimap.offset_left = -188
+	minimap.offset_top = 82
+	minimap.offset_right = -20
+	minimap.offset_bottom = 250
+	add_child(minimap)
 	_build_mobile_controls()
 	var crosshair := _label("+", 28)
 	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
