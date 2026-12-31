@@ -31,7 +31,31 @@ func _ready() -> void:
 		var master_bus := AudioServer.get_bus_index("Master")
 		if master_bus >= 0:
 			AudioServer.set_bus_volume_linear(master_bus, volume)
+	_apply_saved_appearance()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _apply_saved_appearance() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://player_settings.cfg") != OK:
+		return
+	var character_index := clampi(int(config.get_value("profile", "character_index", 0)), 0, 2)
+	var cosmetic_index := clampi(int(config.get_value("collection", "equipped_cosmetic", 0)), 0, 2)
+	var character_colors := [
+		Color(0.20, 0.48, 0.36),
+		Color(0.30, 0.42, 0.68),
+		Color(0.62, 0.30, 0.24)
+	]
+	var cosmetic_tints := [
+		Color(1.0, 1.0, 1.0),
+		Color(0.82, 0.92, 1.0),
+		Color(1.0, 0.78, 0.72)
+	]
+	var body := get_node_or_null("BodyMesh") as MeshInstance3D
+	if body:
+		var material := StandardMaterial3D.new()
+		material.albedo_color = character_colors[character_index] * cosmetic_tints[cosmetic_index]
+		material.roughness = 0.82
+		body.material_override = material
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
