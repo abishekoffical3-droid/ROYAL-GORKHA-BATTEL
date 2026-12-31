@@ -7,6 +7,9 @@ run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/description="An original Nepal-inspired 3D battle royale game for Android."
 
+[autoload]
+LocalProgression="*res://scripts/local_progression.gd"
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
