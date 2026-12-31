@@ -67,8 +67,13 @@ func record_supply_collected() -> void:
 	_update_missions()
 	_save()
 
-func record_landmark_visited() -> void:
-	data.set_value("stats", "landmarks_visited", int(data.get_value("stats", "landmarks_visited", 0)) + 1)
+func record_landmark_visited(landmark_id: String) -> void:
+	var visited: Array = data.get_value("exploration", "visited", [])
+	if visited.has(landmark_id):
+		return
+	visited.append(landmark_id)
+	data.set_value("exploration", "visited", visited)
+	data.set_value("stats", "landmarks_visited", visited.size())
 	_update_missions()
 	_save()
 
