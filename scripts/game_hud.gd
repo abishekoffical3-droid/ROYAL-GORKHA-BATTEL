@@ -1,0 +1,139 @@
+extends Control
+
+var health := 100
+var armor := 0
+var ammo_in_mag := 30
+var reserve_ammo := 90
+var match_seconds := 0
+var paused := false
+var timer_label: Label
+var health_bar: ProgressBar
+var armor_label: Label
+var ammo_label: Label
+var pause_panel: PanelContainer
+
+func _ready() -> void:
+	_build_hud()
+	set_process(true)
+
+func _process(delta: float) -> void:
+	if not paused:
+		match_seconds += int(delta)
+		_update_labels()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_set_paused(not paused)
+		get_viewport().set_input_as_handled()
+
+func _build_hud() -> void:
+	var top := HBoxContainer.new()
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 24
+	top.offset_top = 18
+	top.offset_right = -24
+	top.offset_bottom = 64
+	add_child(top)
+
+	var title := _label("ROYAL GORKHA BATTLE", 20)
+	top.add_child(title)
+	top.add_spacer(false)
+	timer_label = _label("TRAINING  00:00", 18)
+	top.add_child(timer_label)
+
+	var bottom := HBoxContainer.new()
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_left = 24
+	bottom.offset_top = -92
+	bottom.offset_right = -24
+	bottom.offset_bottom = -20
+	add_child(bottom)
+
+	var status := VBoxContainer.new()
+	status.custom_minimum_size.x = 260
+	bottom.add_child(status)
+	status.add_child(_label("HEALTH", 13))
+	health_bar = ProgressBar.new()
+	health_bar.custom_minimum_size = Vector2(240, 18)
+	health_bar.max_value = 100
+	health_bar.value = health
+	health_bar.show_percentage = false
+	status.add_child(health_bar)
+	armor_label = _label("ARMOR  0", 13)
+	status.add_child(armor_label)
+	bottom.add_spacer(false)
+	ammo_label = _label("RIFLE  |  30 / 90", 20)
+	bottom.add_child(ammo_label)
+
+	var crosshair := _label("+", 28)
+	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	crosshair.offset_left = -20
+	crosshair.offset_top = -24
+	crosshair.offset_right = 20
+	crosshair.offset_bottom = 24
+	add_child(crosshair)
+
+	_build_pause_panel()
+
+func _build_pause_panel() -> void:
+	pause_panel = PanelContainer.new()
+	pause_panel.visible = false
+	pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	pause_panel.offset_left = -170
+	pause_panel.offset_top = -150
+	pause_panel.offset_right = 170
+	pause_panel.offset_bottom = 150
+	add_child(pause_panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	pause_panel.add_child(content)
+	var heading := _label("PAUSED", 24)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(heading)
+	content.add_child(_label("Training session", 14))
+	var resume := Button.new()
+	resume.text = "RESUME"
+	resume.pressed.connect(func(): _set_paused(false))
+	content.add_child(resume)
+	var sensitivity_text := _label("Look sensitivity", 14)
+	content.add_child(sensitivity_text)
+	var sensitivity := HSlider.new()
+	sensitivity.min_value = 0.001
+	sensitivity.max_value = 0.006
+	sensitivity.step = 0.0005
+	sensitivity.value = 0.0025
+	sensitivity.value_changed.connect(_on_sensitivity_changed)
+	content.add_child(sensitivity)
+	var hint := _label("WASD Move  |  Shift Sprint  |  Space Jump  |  Esc Pause", 11)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(hint)
+
+func _on_sensitivity_changed(value: float) -> void:
+	var local_player := get_parent().get_node_or_null("LocalPlayer")
+	if local_player != null:
+		local_player.mouse_sensitivity = value
+
+func _set_paused(value: bool) -> void:
+	paused = value
+	pause_panel.visible = paused
+	get_tree().paused = paused
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+
+func _update_labels() -> void:
+	if timer_label:
+		timer_label.text = "TRAINING  %02d:%02d" % [match_seconds / 60, match_seconds % 60]
+	if health_bar:
+		health_bar.value = health
+	if armor_label:
+		armor_label.text = "ARMOR  %d" % armor
+	if ammo_label:
+		ammo_label.text = "RIFLE  |  %d / %d" % [ammo_in_mag, reserve_ammo]
+
+func _label(value: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+	return label
