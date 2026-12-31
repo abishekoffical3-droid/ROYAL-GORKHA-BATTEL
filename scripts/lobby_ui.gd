@@ -12,6 +12,9 @@ var master_volume_slider: HSlider
 var graphics_select: OptionButton
 var character_panel: PanelContainer
 var character_select: OptionButton
+var collection_panel: PanelContainer
+var cosmetic_select: OptionButton
+var party_panel: PanelContainer
 
 func _ready() -> void:
 	_build()
@@ -74,16 +77,16 @@ func _build() -> void:
 	play.pressed.connect(_on_play_pressed)
 	right.add_child(play)
 	var party := Button.new()
-	party.text = "PARTY  -  Coming Later"
-	party.disabled = true
+	party.text = "PARTY"
+	party.pressed.connect(func(): party_panel.visible = true)
 	right.add_child(party)
 	var character := Button.new()
 	character.text = "CHARACTER"
 	character.pressed.connect(func(): character_panel.visible = true)
 	right.add_child(character)
 	var collection := Button.new()
-	collection.text = "COLLECTION  -  Coming Later"
-	collection.disabled = true
+	collection.text = "COLLECTION"
+	collection.pressed.connect(func(): collection_panel.visible = true)
 	right.add_child(collection)
 	var settings := Button.new()
 	settings.text = "SETTINGS"
@@ -93,6 +96,8 @@ func _build() -> void:
 	right.add_child(_label("Build status: Offline prototype", 12, Color(0.72, 0.79, 0.87)))
 	_build_settings_panel()
 	_build_character_panel()
+	_build_collection_panel()
+	_build_party_panel()
 	_apply_graphics_preset(int(_load_setting("graphics", "preset", 1)))
 
 func _build_settings_panel() -> void:
@@ -166,6 +171,64 @@ func _build_character_panel() -> void:
 	close_character.text = "CLOSE"
 	close_character.pressed.connect(func(): character_panel.visible = false)
 	content.add_child(close_character)
+
+func _build_collection_panel() -> void:
+	collection_panel = _make_overlay_panel(Vector2(-230, -165, 230, 165))
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	collection_panel.add_child(content)
+	content.add_child(_label("COLLECTION", 22))
+	content.add_child(_label("Cosmetic items - no gameplay advantage", 12, Color(0.72, 0.79, 0.87)))
+	cosmetic_select = OptionButton.new()
+	cosmetic_select.add_item("Gorkha Heritage Outfit")
+	cosmetic_select.add_item("Himalayan Explorer Outfit")
+	cosmetic_select.add_item("Crimson Festival Outfit")
+	cosmetic_select.select(clampi(int(_load_setting("collection", "equipped_cosmetic", 0)), 0, 2))
+	content.add_child(cosmetic_select)
+	var equip := Button.new()
+	equip.text = "EQUIP COSMETIC"
+	equip.pressed.connect(_save_cosmetic)
+	content.add_child(equip)
+	var close := Button.new()
+	close.text = "CLOSE"
+	close.pressed.connect(func(): collection_panel.visible = false)
+	content.add_child(close)
+
+func _save_cosmetic() -> void:
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value("collection", "equipped_cosmetic", cosmetic_select.selected)
+	if config.save(SETTINGS_PATH) == OK:
+		status_label.text = "Cosmetic equipped on this device."
+		collection_panel.visible = false
+	else:
+		status_label.text = "Could not save cosmetic selection."
+
+func _build_party_panel() -> void:
+	party_panel = _make_overlay_panel(Vector2(-230, -145, 230, 145))
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	party_panel.add_child(content)
+	content.add_child(_label("PARTY ROOM", 22))
+	content.add_child(_label("LOCAL PREVIEW - online invites are not connected.", 12, Color(0.72, 0.79, 0.87)))
+	content.add_child(_label("Party leader: " + _safe_player_name(), 14))
+	content.add_child(_label("Slots: 1 / 4", 14))
+	content.add_child(_label("Friends and invite service: planned", 12, Color(0.72, 0.79, 0.87)))
+	var close := Button.new()
+	close.text = "CLOSE"
+	close.pressed.connect(func(): party_panel.visible = false)
+	content.add_child(close)
+
+func _make_overlay_panel(rect: Rect2) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.visible = false
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left = rect.position.x
+	panel.offset_top = rect.position.y
+	panel.offset_right = rect.size.x
+	panel.offset_bottom = rect.size.y
+	add_child(panel)
+	return panel
 
 func _save_character() -> void:
 	var config := ConfigFile.new()
