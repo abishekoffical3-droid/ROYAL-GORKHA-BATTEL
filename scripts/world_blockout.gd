@@ -19,6 +19,91 @@ func build_world() -> void:
 	_add_pickup("Ammo Cache", "ammo", 30, Vector3(4, 0.6, 18), Color(0.88, 0.68, 0.20))
 	_add_pickup("Armor Plate", "armor", 25, Vector3(-5, 0.6, 16), Color(0.22, 0.55, 0.88))
 	_add_pickup("Field Med Kit", "medkit", 35, Vector3(8, 0.6, 24), Color(0.22, 0.78, 0.42))
+	_add_scenery()
+
+func _add_scenery() -> void:
+	var tree_positions := [
+		Vector3(-42, 0, -30), Vector3(-38, 0, -18), Vector3(-44, 0, 2),
+		Vector3(-40, 0, 18), Vector3(-35, 0, 40), Vector3(-18, 0, 42),
+		Vector3(18, 0, 42), Vector3(38, 0, 34), Vector3(42, 0, 14),
+		Vector3(40, 0, -12), Vector3(36, 0, -36), Vector3(12, 0, -46),
+		Vector3(-12, 0, -46), Vector3(-30, 0, -42), Vector3(12, 0, 32)
+	]
+	for i in range(tree_positions.size()):
+		_add_pine_tree("Pine_%02d" % i, tree_positions[i], 3.2 + float(i % 3) * 0.45)
+	_add_house("MarketHouse_A", Vector3(-29, 0, -10), Color(0.62, 0.48, 0.34))
+	_add_house("MarketHouse_B", Vector3(-18, 0, -15), Color(0.55, 0.42, 0.31))
+	_add_house("MarketHouse_C", Vector3(-25, 0, -24), Color(0.67, 0.54, 0.39))
+	for i in range(5):
+		var terrace := MeshInstance3D.new()
+		terrace.name = "TerraceWall_%02d" % i
+		terrace.position = Vector3(20.0 + float(i) * 3.0, 0.08, -29.0 + float(i) * 4.0)
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(18, 0.16, 1.0)
+		terrace.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.39, 0.47, 0.25)
+		terrace.material_override = material
+		add_child(terrace)
+
+func _add_pine_tree(tree_name: String, location: Vector3, tree_height: float) -> void:
+	var tree := Node3D.new()
+	tree.name = tree_name
+	tree.position = location
+	add_child(tree)
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.18
+	trunk_mesh.bottom_radius = 0.28
+	trunk_mesh.height = tree_height * 0.42
+	trunk.mesh = trunk_mesh
+	trunk.position.y = tree_height * 0.21
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.30, 0.20, 0.13)
+	trunk.material_override = bark
+	tree.add_child(trunk)
+	var crown := MeshInstance3D.new()
+	var crown_mesh := ConeMesh.new()
+	crown_mesh.bottom_radius = tree_height * 0.32
+	crown_mesh.height = tree_height * 0.8
+	crown.mesh = crown_mesh
+	crown.position.y = tree_height * 0.72
+	var leaves := StandardMaterial3D.new()
+	leaves.albedo_color = Color(0.12, 0.29, 0.20)
+	leaves.roughness = 1.0
+	crown.material_override = leaves
+	tree.add_child(crown)
+
+func _add_house(house_name: String, location: Vector3, wall_color: Color) -> void:
+	var house := StaticBody3D.new()
+	house.name = house_name
+	house.position = location
+	add_child(house)
+	var walls := MeshInstance3D.new()
+	var wall_mesh := BoxMesh.new()
+	wall_mesh.size = Vector3(6.0, 3.2, 5.0)
+	walls.mesh = wall_mesh
+	walls.position.y = 1.6
+	var walls_material := StandardMaterial3D.new()
+	walls_material.albedo_color = wall_color
+	walls.material_override = walls_material
+	house.add_child(walls)
+	var roof := MeshInstance3D.new()
+	var roof_mesh := BoxMesh.new()
+	roof_mesh.size = Vector3(6.8, 0.35, 5.8)
+	roof.mesh = roof_mesh
+	roof.position = Vector3(0, 3.35, 0)
+	roof.rotation.z = deg_to_rad(-5.0)
+	var roof_material := StandardMaterial3D.new()
+	roof_material.albedo_color = Color(0.25, 0.20, 0.17)
+	roof.material_override = roof_material
+	house.add_child(roof)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = wall_mesh.size
+	collision.shape = shape
+	collision.position.y = 1.6
+	house.add_child(collision)
 
 func _add_pickup(item_name: String, item_type: String, amount: int, location: Vector3, tint: Color) -> void:
 	var pickup := Area3D.new()
