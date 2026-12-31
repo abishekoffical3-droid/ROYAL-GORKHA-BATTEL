@@ -1,47 +1,49 @@
 # ROYAL GORKHA BATTLE — Backend
 
-This folder contains the first backend API foundation.
+Fastify API with optional PostgreSQL integration. Node.js 22+ and PostgreSQL 14+ are recommended.
 
-## Current scope
+## Implemented API foundation
 
-- Fastify HTTP API
-- Health endpoint: `GET /health`
-- Basic service identity endpoint: `GET /`
-- Structured request logging with authorization and cookie redaction
-- Docker build for later deployment
+- `GET /health` — process and database-configuration status.
+- `POST /v1/auth/register` — creates a player, profile and statistics record.
+- `POST /v1/auth/login` — verifies scrypt password hashes and issues a short-lived HS256 bearer token.
+- `GET /v1/me` — authenticated player profile and basic statistics.
+- `GET /v1/friends` — list accepted friends.
+- `POST /v1/friends/requests` — send a friend request by username.
+- `POST /v1/friends/requests/:playerId/accept` — accept a pending request.
+- `POST /v1/matchmaking/queue`, `GET /v1/matchmaking/queue`, `DELETE /v1/matchmaking/queue` — persistent queue entry management.
 
-This is an initial foundation, not a production game backend. Authentication, player profiles, matchmaking, PostgreSQL persistence, rate limiting, and dedicated match servers are not implemented yet.
+The API automatically applies the idempotent SQL schema on startup when `DATABASE_URL` is configured. With no database configured, health remains available and database-backed endpoints return HTTP 503.
 
-## Requirements
-
-- Node.js 22 or newer
-- npm
-
-## Local development
+## Local setup
 
 ```sh
 cd backend
 npm install
 cp .env.example .env
+# Edit DATABASE_URL and set JWT_SECRET to a unique random value.
 npm run dev
 ```
 
-Check the service:
+## Quick API example
 
 ```sh
-curl http://localhost:8080/health
+curl -X POST http://localhost:8080/v1/auth/register \
+  -H 'content-type: application/json' \
+  -d '{"username":"player_01","password":"use-a-long-unique-password","displayName":"Player One"}'
 ```
 
-## Production build
+Use the returned access token as `Authorization: Bearer TOKEN` for protected endpoints.
 
-```sh
-npm install
-npm run build
-npm start
-```
+## Security and production gaps
 
-## Deployment policy
+- Passwords are stored as salted scrypt hashes; access tokens expire after 24 hours.
+- Configure TLS at the public ingress, strict secret management, rate limiting, email verification, account recovery, refresh-token rotation, abuse monitoring and automated backups before public launch.
+- Friend-request notification delivery and friend-request inbox endpoints are not yet implemented.
+- Queue entries are persisted, but there is no allocator, regional capacity manager, authoritative game server, UDP session handshake or synchronized gameplay yet.
+- Do not expose a public API until rate limiting and operational monitoring are configured.
+- Never commit database passwords, JWT secrets, signing keys or production tokens.
 
-The intended primary match region is Kathmandu, Nepal. The API must not claim to be hosted in Nepal until it is deployed and verified in a Nepal-based data center. GitHub Actions is used for source validation and builds; it is not a persistent multiplayer host.
+## Hosting
 
-Never commit real credentials, database passwords, signing keys, or production tokens.
+The API can be containerized with the included Dockerfile. GitHub Actions validates and builds source; it is not a persistent multiplayer server. A real-time game host needs a separate always-on service with UDP support. Do not claim Nepal hosting until a Nepal-based region is actually deployed and measured.
