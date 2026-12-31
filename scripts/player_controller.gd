@@ -20,6 +20,7 @@ var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravi
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
+@onready var interaction_area: Area3D = $InteractionArea
 
 func _ready() -> void:
 	_ensure_input_actions()
@@ -80,7 +81,7 @@ func _reload() -> void:
 	_is_reloading = false
 
 func _try_pickup() -> void:
-	for area in get_overlapping_areas():
+	for area in interaction_area.get_overlapping_areas():
 		if area.has_method("collect") and area.collect(self):
 			print("Collected supply.")
 			return
