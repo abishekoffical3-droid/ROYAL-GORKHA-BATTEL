@@ -297,11 +297,33 @@ app.get("/v1/matchmaking/queue", async (request) => {
 
 if (pool) {
   try {
+    await pool.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
+      version VARCHAR(120) PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`);
     for (const migrationFile of ["001_initial_schema.sql", "002_social_matchmaking.sql"]) {
+      const alreadyApplied = await pool.query(
+        "SELECT 1 FROM schema_migrations WHERE version = $1",
+        [migrationFile]
+      );
+      if (alreadyApplied.rowCount) continue;
       const migrationPath = fileURLToPath(new URL(`../db/migrations/${migrationFile}`, import.meta.url));
-      await pool.query(await readFile(migrationPath, "utf8"));
+      const sql = await readFile(migrationPath, "utf8");
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(sql);
+        await client.query("INSERT INTO schema_migrations (version) VALUES ($1)", [migrationFile]);
+        await client.query("COMMIT");
+        app.log.info({ migration: migrationFile }, "Database migration applied");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
     }
-    app.log.info("Database schema and social/matchmaking tables are ready.");
+    app.log.info("Database migrations are up to date.");
   } catch (error) {
     app.log.error(error, "Database initialization failed");
     process.exit(1);
