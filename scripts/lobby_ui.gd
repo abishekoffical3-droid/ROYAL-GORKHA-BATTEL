@@ -10,6 +10,8 @@ var settings_panel: PanelContainer
 var sensitivity_slider: HSlider
 var master_volume_slider: HSlider
 var graphics_select: OptionButton
+var character_panel: PanelContainer
+var character_select: OptionButton
 
 func _ready() -> void:
 	_build()
@@ -76,8 +78,8 @@ func _build() -> void:
 	party.disabled = true
 	right.add_child(party)
 	var character := Button.new()
-	character.text = "CHARACTER  -  Coming Later"
-	character.disabled = true
+	character.text = "CHARACTER"
+	character.pressed.connect(func(): character_panel.visible = true)
 	right.add_child(character)
 	var collection := Button.new()
 	collection.text = "COLLECTION  -  Coming Later"
@@ -90,6 +92,7 @@ func _build() -> void:
 	right.add_spacer(false)
 	right.add_child(_label("Build status: Offline prototype", 12, Color(0.72, 0.79, 0.87)))
 	_build_settings_panel()
+	_build_character_panel()
 	_apply_graphics_preset(int(_load_setting("graphics", "preset", 1)))
 
 func _build_settings_panel() -> void:
@@ -134,6 +137,45 @@ func _build_settings_panel() -> void:
 	close_button.text = "CLOSE"
 	close_button.pressed.connect(func(): settings_panel.visible = false)
 	content.add_child(close_button)
+
+func _build_character_panel() -> void:
+	character_panel = PanelContainer.new()
+	character_panel.visible = false
+	character_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	character_panel.offset_left = -220
+	character_panel.offset_top = -145
+	character_panel.offset_right = 220
+	character_panel.offset_bottom = 145
+	add_child(character_panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	character_panel.add_child(content)
+	content.add_child(_label("CHARACTER SELECT", 22))
+	content.add_child(_label("Original roster - visual models are in development.", 12, Color(0.72, 0.79, 0.87)))
+	character_select = OptionButton.new()
+	character_select.add_item("Aarav - Ridge Scout")
+	character_select.add_item("Mira - Valley Guardian")
+	character_select.add_item("Tenzing - Trail Runner")
+	character_select.select(int(_load_setting("profile", "character_index", 0)))
+	content.add_child(character_select)
+	var save_character := Button.new()
+	save_character.text = "SAVE CHARACTER"
+	save_character.pressed.connect(_save_character)
+	content.add_child(save_character)
+	var close_character := Button.new()
+	close_character.text = "CLOSE"
+	close_character.pressed.connect(func(): character_panel.visible = false)
+	content.add_child(close_character)
+
+func _save_character() -> void:
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value("profile", "character_index", character_select.selected)
+	if config.save(SETTINGS_PATH) == OK:
+		status_label.text = "Character selection saved. Character models are still in development."
+		character_panel.visible = false
+	else:
+		status_label.text = "Could not save character selection."
 
 func _on_play_pressed() -> void:
 	_save_profile()
