@@ -74,6 +74,7 @@ func _build_hud() -> void:
 	ammo_label = _label("KUKRI-AR  |  30 / 90", 20)
 	bottom.add_child(ammo_label)
 
+	_build_mobile_controls()
 	var crosshair := _label("+", 28)
 	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -84,6 +85,42 @@ func _build_hud() -> void:
 	crosshair.offset_bottom = 24
 	add_child(crosshair)
 	_build_pause_panel()
+
+func _build_mobile_controls() -> void:
+	var pad := VBoxContainer.new()
+	pad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	pad.offset_left = 18
+	pad.offset_bottom = -110
+	pad.add_theme_constant_override("separation", 5)
+	add_child(pad)
+	var up_row := HBoxContainer.new()
+	up_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pad.add_child(up_row)
+	up_row.add_child(_touch_action_button("▲", "player_forward"))
+	var middle := HBoxContainer.new()
+	middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	pad.add_child(middle)
+	middle.add_child(_touch_action_button("◀", "player_left"))
+	middle.add_child(_touch_action_button("▼", "player_back"))
+	middle.add_child(_touch_action_button("▶", "player_right"))
+	var actions := HBoxContainer.new()
+	actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	actions.offset_right = -20
+	actions.offset_bottom = -112
+	actions.add_theme_constant_override("separation", 8)
+	add_child(actions)
+	actions.add_child(_touch_action_button("JUMP", "player_jump"))
+	actions.add_child(_touch_action_button("SPRINT", "player_sprint"))
+	actions.add_child(_touch_action_button("COLLECT", "player_interact"))
+
+func _touch_action_button(caption: String, action: String) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(62, 48)
+	button.modulate = Color(1, 1, 1, 0.72)
+	button.button_down.connect(func(): Input.action_press(action))
+	button.button_up.connect(func(): Input.action_release(action))
+	return button
 
 func _build_pause_panel() -> void:
 	pause_panel = PanelContainer.new()
@@ -124,6 +161,7 @@ func _build_pause_panel() -> void:
 	leave.text = "RETURN TO LOBBY"
 	leave.pressed.connect(func():
 		_set_paused(false)
+		LocalProgression.record_training_completed(int(match_seconds))
 		return_to_lobby_requested.emit()
 	)
 	content.add_child(leave)
