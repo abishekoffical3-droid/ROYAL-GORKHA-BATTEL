@@ -173,7 +173,7 @@ func _build_character_panel() -> void:
 	content.add_child(close_character)
 
 func _build_collection_panel() -> void:
-	collection_panel = _make_overlay_panel(Vector2(-230, -165, 230, 165))
+	collection_panel = _make_overlay_panel(Rect2(-230, -165, 460, 330))
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 10)
 	collection_panel.add_child(content)
@@ -205,7 +205,7 @@ func _save_cosmetic() -> void:
 		status_label.text = "Could not save cosmetic selection."
 
 func _build_party_panel() -> void:
-	party_panel = _make_overlay_panel(Vector2(-230, -145, 230, 145))
+	party_panel = _make_overlay_panel(Rect2(-230, -145, 460, 290))
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 10)
 	party_panel.add_child(content)
