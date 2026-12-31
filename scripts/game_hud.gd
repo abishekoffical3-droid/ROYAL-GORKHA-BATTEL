@@ -183,11 +183,12 @@ func _build_results_panel() -> void:
 	content.add_child(results_text)
 	var continue_button := Button.new()
 	continue_button.text = "CONTINUE TO LOBBY"
-	continue_button.pressed.connect(func(): return_to_lobby_requested.emit())
+	continue_button.pressed.connect(_return_after_results)
 	content.add_child(continue_button)
 
 func _show_match_results() -> void:
-	_set_paused(false)
+	paused = true
+	get_tree().paused = true
 	pause_panel.visible = false
 	if not session_recorded:
 		LocalProgression.record_training_completed(int(match_seconds))
@@ -197,6 +198,10 @@ func _show_match_results() -> void:
 	results_text.text = "Session time: %02d:%02d\nPlayer level: %d\nTotal XP: %d\nSupplies collected overall: %d\nLandmarks discovered: %d" % [seconds / 60, seconds % 60, summary["level"], summary["experience"], summary["supplies_collected"], summary["landmarks_visited"]]
 	results_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _return_after_results() -> void:
+	get_tree().paused = false
+	return_to_lobby_requested.emit()
 
 func _on_sensitivity_changed(value: float) -> void:
 	if is_instance_valid(local_player):
