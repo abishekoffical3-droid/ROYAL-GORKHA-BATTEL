@@ -25,7 +25,10 @@ func _ensure_defaults() -> void:
 		"collection/equipped": "heritage_outfit",
 		"missions/supplies_5": 0,
 		"missions/training_10m": 0,
-		"missions/visit_3_landmarks": 0
+		"missions/visit_3_landmarks": 0,
+		"missions/reward_supplies_claimed": false,
+		"missions/reward_training_claimed": false,
+		"missions/reward_landmarks_claimed": false
 	}
 	for path in defaults:
 		var parts: PackedStringArray = path.split("/")
@@ -62,8 +65,9 @@ func record_training_completed(seconds_played: int) -> void:
 func record_supply_collected() -> void:
 	data.set_value("stats", "supplies_collected", int(data.get_value("stats", "supplies_collected", 0)) + 1)
 	data.set_value("missions", "supplies_5", int(data.get_value("missions", "supplies_5", 0)) + 1)
-	if int(data.get_value("missions", "supplies_5", 0)) == 5:
+	if int(data.get_value("missions", "supplies_5", 0)) >= 5 and not bool(data.get_value("missions", "reward_supplies_claimed", false)):
 		_add_xp(75)
+		data.set_value("missions", "reward_supplies_claimed", true)
 	_update_missions()
 	_save()
 
@@ -74,6 +78,9 @@ func record_landmark_visited(landmark_id: String) -> void:
 	visited.append(landmark_id)
 	data.set_value("exploration", "visited", visited)
 	data.set_value("stats", "landmarks_visited", visited.size())
+	if visited.size() >= 3 and not bool(data.get_value("missions", "reward_landmarks_claimed", false)):
+		_add_xp(100)
+		data.set_value("missions", "reward_landmarks_claimed", true)
 	_update_missions()
 	_save()
 
@@ -82,6 +89,9 @@ func _update_missions() -> void:
 	var landmarks := int(data.get_value("stats", "landmarks_visited", 0))
 	data.set_value("missions", "training_10m", mini(600, seconds))
 	data.set_value("missions", "visit_3_landmarks", mini(3, landmarks))
+	if seconds >= 600 and not bool(data.get_value("missions", "reward_training_claimed", false)):
+		_add_xp(100)
+		data.set_value("missions", "reward_training_claimed", true)
 
 func get_missions() -> Array[Dictionary]:
 	return [
