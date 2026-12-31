@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "fastify": "^5.2.1",
-    "pg": "^8.13.3"
+    "pg": "^8.13.3",
+    "@fastify/rate-limit": "^10.2.1"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
