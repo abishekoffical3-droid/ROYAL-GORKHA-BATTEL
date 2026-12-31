@@ -65,7 +65,7 @@ func _build() -> void:
 	player_name_input.max_length = 20
 	player_name_input.text = _load_setting("profile", "display_name", "Guest Player")
 	right.add_child(player_name_input)
-	right.add_child(_label("LOCAL PROFILE  |  LEVEL 1", 12, Color(0.72, 0.79, 0.87)))
+	right.add_child(_label("LOCAL PROFILE  |  LEVEL " + str(LocalProgression.get_player_level()), 12, Color(0.72, 0.79, 0.87)))
 	right.add_child(HSeparator.new())
 	right.add_child(_label("SELECT MODE", 13))
 	mode_select = OptionButton.new()
@@ -164,7 +164,7 @@ func _build_character_panel() -> void:
 	content.add_theme_constant_override("separation", 12)
 	character_panel.add_child(content)
 	content.add_child(_label("CHARACTER SELECT", 22))
-	content.add_child(_label("Original roster - visual models are in development.", 12, Color(0.72, 0.79, 0.87)))
+	content.add_child(_label("Original characters with distinct training appearances.", 12, Color(0.72, 0.79, 0.87)))
 	character_select = OptionButton.new()
 	character_select.add_item("Aarav - Ridge Scout")
 	character_select.add_item("Mira - Valley Guardian")
@@ -286,7 +286,7 @@ func _save_character() -> void:
 	config.load(SETTINGS_PATH)
 	config.set_value("profile", "character_index", character_select.selected)
 	if config.save(SETTINGS_PATH) == OK:
-		status_label.text = "Character selection saved. Character models are still in development."
+		status_label.text = "Character selection saved and applied in training."
 		character_panel.visible = false
 	else:
 		status_label.text = "Could not save character selection."
