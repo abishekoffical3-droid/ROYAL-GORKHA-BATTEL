@@ -18,9 +18,29 @@ permissions:
 jobs:
   validate-backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-password
+          POSTGRES_DB: royal_gorkha_battle
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d royal_gorkha_battle"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     defaults:
       run:
         working-directory: backend
+    env:
+      PORT: 8080
+      SERVER_REGION: ci-test
+      DATABASE_URL: postgresql://postgres:test-password@127.0.0.1:5432/royal_gorkha_battle
+      JWT_SECRET: ci-only-secret-that-is-long-enough-for-hmac-testing
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -41,21 +61,17 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Smoke-test health endpoint
-        env:
-          PORT: 8080
-          SERVER_REGION: ci-test
+      - name: Smoke-test health endpoint and database-backed APIs
         run: |
           node dist/server.js > /tmp/royal-gorkha-api.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 20); do
+          for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8080/health > /tmp/health.json; then
               cat /tmp/health.json
               grep -q '"status":"ok"' /tmp/health.json
-              exit 0
+              break
             fi
             sleep 1
           done
-          cat /tmp/royal-gorkha-api.log
-          exit 1
+          node test/api-smoke.mjs || { cat /tmp/royal-gorkha-api.log; exit 1; }
