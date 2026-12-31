@@ -39,7 +39,9 @@ func _apply_saved_appearance() -> void:
 	if config.load("user://player_settings.cfg") != OK:
 		return
 	var character_index := clampi(int(config.get_value("profile", "character_index", 0)), 0, 2)
-	var cosmetic_index := clampi(int(config.get_value("collection", "equipped_cosmetic", 0)), 0, 2)
+	var equipped_key := LocalProgression.get_equipped_cosmetic()
+	var cosmetic_index := ["heritage_outfit", "himalayan_outfit", "festival_outfit"].find(equipped_key)
+	cosmetic_index = clampi(cosmetic_index, 0, 2)
 	var character_colors := [
 		Color(0.20, 0.48, 0.36),
 		Color(0.30, 0.42, 0.68),
@@ -59,6 +61,10 @@ func _apply_saved_appearance() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-event.relative.x * mouse_sensitivity)
+		camera_pivot.rotate_x(-event.relative.y * mouse_sensitivity)
+		camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, deg_to_rad(-55), deg_to_rad(45))
+	elif event is InputEventScreenDrag:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		camera_pivot.rotate_x(-event.relative.y * mouse_sensitivity)
 		camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, deg_to_rad(-55), deg_to_rad(45))
@@ -114,6 +120,7 @@ func _reload() -> void:
 func _try_pickup() -> void:
 	for area in interaction_area.get_overlapping_areas():
 		if area.has_method("collect") and area.collect(self):
+			LocalProgression.record_supply_collected()
 			print("Collected supply.")
 			return
 
