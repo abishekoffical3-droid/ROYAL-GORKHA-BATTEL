@@ -30,6 +30,8 @@ await request("/v1/friends/requests", {
   headers: auth(first.accessToken),
   body: JSON.stringify({ username: second.user.username })
 });
+const inbox = await request("/v1/friends/requests", { headers: auth(second.accessToken) });
+if (inbox.requests.length !== 1) throw new Error("Incoming friend request was not persisted.");
 await request(`/v1/friends/requests/${first.user.id}/accept`, {
   method: "POST",
   headers: auth(second.accessToken)
@@ -44,4 +46,4 @@ await request("/v1/matchmaking/queue", {
 const queue = await request("/v1/matchmaking/queue", { headers: auth(first.accessToken) });
 if (queue.queue?.mode !== "squad") throw new Error("Matchmaking queue entry was not persisted.");
 await request("/v1/matchmaking/queue", { method: "DELETE", headers: auth(first.accessToken) });
-console.log("API integration smoke test passed: register, login, profile, friends and matchmaking queue.");
+console.log("API integration smoke test passed: register, login, profile, friend inbox, friends and matchmaking queue.");
