@@ -2,6 +2,7 @@ extends Node3D
 class_name WorldBlockout
 
 const LootPickupScript = preload("res://scripts/loot_pickup.gd")
+const LandmarkTriggerScript = preload("res://scripts/landmark_trigger.gd")
 
 func build_world() -> void:
 	_add_box("BaseTerrain", Vector3(0, -0.6, 0), Vector3(120, 1.2, 120), Color(0.22, 0.34, 0.24))
@@ -78,6 +79,19 @@ func _add_landmark(label_text: String, center: Vector3, tint: Color, height: flo
 	marker.outline_size = 8
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	body.add_child(marker)
+	var trigger := Area3D.new()
+	trigger.name = "DiscoveryTrigger"
+	trigger.set_script(LandmarkTriggerScript)
+	trigger.set("landmark_id", label_text.to_snake_case())
+	trigger.position.y = 1.0
+	trigger.collision_layer = 0
+	trigger.collision_mask = 1
+	var trigger_shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 9.0
+	trigger_shape.shape = sphere
+	trigger.add_child(trigger_shape)
+	body.add_child(trigger)
 
 func _add_box(box_name: String, center: Vector3, dimensions: Vector3, tint: Color, solid: bool = true) -> void:
 	var parent: Node3D = StaticBody3D.new() if solid else Node3D.new()
