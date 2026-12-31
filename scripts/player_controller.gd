@@ -34,6 +34,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_fire()
 	elif event.is_action_pressed("player_reload"):
 		_reload()
+	elif event.is_action_pressed("player_interact"):
+		_try_pickup()
 
 func _physics_process(delta: float) -> void:
 	_fire_cooldown = maxf(0.0, _fire_cooldown - delta)
@@ -41,7 +43,6 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("player_jump"):
 		velocity.y = jump_velocity
-
 	var input_vector := Input.get_vector("player_left", "player_right", "player_forward", "player_back")
 	var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
 	var speed := sprint_speed if Input.is_action_pressed("player_sprint") else walk_speed
@@ -67,18 +68,22 @@ func _fire() -> void:
 		var collider: Object = hit.get("collider")
 		if collider != null and collider.has_method("take_damage"):
 			collider.call("take_damage", weapon_damage)
-		print("Training shot registered.")
 
 func _reload() -> void:
 	if _is_reloading or magazine_ammo >= 30 or reserve_ammo <= 0:
 		return
 	_is_reloading = true
 	await get_tree().create_timer(reload_duration).timeout
-	var needed := 30 - magazine_ammo
-	var loaded := mini(needed, reserve_ammo)
+	var loaded := mini(30 - magazine_ammo, reserve_ammo)
 	magazine_ammo += loaded
 	reserve_ammo -= loaded
 	_is_reloading = false
+
+func _try_pickup() -> void:
+	for area in get_overlapping_areas():
+		if area.has_method("collect") and area.collect(self):
+			print("Collected supply.")
+			return
 
 func apply_damage(amount: int) -> void:
 	var remaining := maxi(0, amount)
@@ -98,6 +103,7 @@ func _ensure_input_actions() -> void:
 	_add_key_action("player_sprint", KEY_SHIFT)
 	_add_key_action("player_jump", KEY_SPACE)
 	_add_key_action("player_reload", KEY_R)
+	_add_key_action("player_interact", KEY_E)
 
 func _add_key_action(action_name: String, keycode: Key) -> void:
 	if not InputMap.has_action(action_name):
