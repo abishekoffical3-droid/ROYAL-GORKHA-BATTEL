@@ -201,6 +201,20 @@ app.get("/v1/friends", async (request) => {
   return { friends: result.rows };
 });
 
+app.get("/v1/friends/requests", async (request) => {
+  const user = authenticate(request as AuthRequest);
+  const result = await databaseRequired().query(
+    `SELECT p.id, p.username, pr.display_name, fr.created_at
+     FROM friend_requests fr
+     JOIN players p ON p.id = fr.sender_id
+     JOIN player_profiles pr ON pr.player_id = p.id
+     WHERE fr.receiver_id = $1 AND p.status = 'active'
+     ORDER BY fr.created_at DESC`,
+    [user.id]
+  );
+  return { requests: result.rows };
+});
+
 app.post<{ Body: { username: string } }>("/v1/friends/requests", async (request, reply) => {
   const user = authenticate(request as AuthRequest);
   const username = request.body?.username;
