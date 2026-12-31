@@ -15,6 +15,7 @@ var safe_zone: Node
 var profile_label: Label
 var results_panel: PanelContainer
 var results_text: Label
+var results_heading: Label
 var session_recorded := false
 const MinimapScript = preload("res://scripts/minimap.gd")
 
@@ -23,6 +24,8 @@ func _ready() -> void:
 	local_player = get_parent().get_parent().get_node_or_null("LocalPlayer")
 	safe_zone = get_parent().get_parent().get_node_or_null("SafeZone")
 	_build_hud()
+	if is_instance_valid(local_player) and local_player.has_signal("eliminated"):
+		local_player.eliminated.connect(_on_player_eliminated)
 	set_process(true)
 
 func _process(delta: float) -> void:
@@ -188,7 +191,8 @@ func _build_results_panel() -> void:
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 12)
 	results_panel.add_child(content)
-	content.add_child(_label("TRAINING SUMMARY", 24))
+	results_heading = _label("TRAINING SUMMARY", 24)
+	content.add_child(results_heading)
 	results_text = _label("", 14)
 	content.add_child(results_text)
 	var continue_button := Button.new()
@@ -197,6 +201,7 @@ func _build_results_panel() -> void:
 	content.add_child(continue_button)
 
 func _show_match_results() -> void:
+	results_heading.text = "TRAINING SUMMARY"
 	paused = true
 	get_tree().paused = true
 	pause_panel.visible = false
@@ -206,6 +211,21 @@ func _show_match_results() -> void:
 	var seconds := int(match_seconds)
 	var summary: Dictionary = LocalProgression.get_progress_summary()
 	results_text.text = "Session time: %02d:%02d\nPlayer level: %d\nTotal XP: %d\nSupplies collected overall: %d\nLandmarks discovered: %d" % [seconds / 60, seconds % 60, summary["level"], summary["experience"], summary["supplies_collected"], summary["landmarks_visited"]]
+	results_panel.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _on_player_eliminated() -> void:
+	if session_recorded:
+		return
+	paused = true
+	get_tree().paused = true
+	pause_panel.visible = false
+	LocalProgression.record_training_completed(int(match_seconds))
+	session_recorded = true
+	var seconds := int(match_seconds)
+	var summary: Dictionary = LocalProgression.get_progress_summary()
+	results_heading.text = "SESSION ENDED"
+	results_text.text = "Your training session has ended.\nSession time: %02d:%02d\nPlayer level: %d\nTotal XP: %d\nSupplies collected overall: %d\nLandmarks discovered: %d" % [seconds / 60, seconds % 60, summary["level"], summary["experience"], summary["supplies_collected"], summary["landmarks_visited"]]
 	results_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
