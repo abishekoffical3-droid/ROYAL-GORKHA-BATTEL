@@ -15,9 +15,11 @@ The repository currently includes:
 - Supply pickups for ammunition, armor and health.
 - English training HUD and a pause panel with look-sensitivity setting.
 - Original weapon and item catalog data.
-- Fastify/TypeScript backend foundation, PostgreSQL initial schema and backend CI.
+- Fastify/TypeScript API with PostgreSQL-backed registration/login, profile/statistics records, friend requests/friend list and persistent matchmaking queue endpoints.
+- PostgreSQL schema migrations, bearer-token authentication, password hashing and API/auth rate limits.
+- CI workflow configured to start PostgreSQL and exercise account, profile, friends and matchmaking-queue API flows.
 
-The lobby, progression and local gameplay features are development foundations. Character visuals are still procedural placeholder geometry rather than finished art/animation; the party room is a UI preview only; and online account login, internet matchmaking, authoritative dedicated servers and full synchronized match gameplay are not connected. LAN party connectivity is a same-network lobby foundation only, not a public online service. The game has **not yet been verified as a complete playable build** and is not an online multiplayer release.
+The player visual now uses a procedural stylized rig with separate body parts and simple movement-driven limb animation; it is not yet a finished high-quality authored 3D model or full animation set. The Gorkha Highlands map has additional village facades, doors, windows, paths, lamp posts and rock clusters, but remains a procedural blockout rather than a completed production map. The backend API code is implemented, but it is not connected to a live PostgreSQL host until deployment secrets are configured. Matchmaking currently persists queue entries only: there is no allocator, deployed dedicated server or synchronized internet gameplay. LAN party connectivity remains a same-network foundation, not a public online service. Android performance and gameplay balance have not been measured on physical devices. The game is **not yet a complete playable online release**.
 
 ## Planned game systems
 
@@ -25,12 +27,18 @@ The lobby, progression and local gameplay features are development foundations. 
 - Local character selection, cosmetic collection/equip state, party-room preview and saved settings.
 - Solo, Duo and Squad queues.
 - Matchmaking and dedicated authoritative game servers.
-- Expanded Gorkha Highlands greybox with pine trees, market buildings, terrace details and named landmarks.
+- Production art pass for Gorkha Highlands, including authored terrain, interiors, materials, vegetation, lighting and optimized LOD assets.
 - Original large-scale Nepal-inspired maps and points of interest (full art pass remains planned).
 - Loot, inventory, equipment and weapon balancing.
 - Safe-zone phases, combat, spectating and match results.
 - Online progression, missions, guilds, social features, cosmetics catalog and accessibility.
 - Android touch-control refinement, performance profiling, accessibility and device testing.
+
+## Engineering notes
+
+- [Online multiplayer architecture and deployment blockers](docs/ONLINE_MULTIPLAYER_ARCHITECTURE.md)
+- [Character and map production art pipeline](docs/CHARACTER_AND_MAP_ART_PIPELINE.md)
+- [Android performance and gameplay balance plan](docs/ANDROID_PERFORMANCE_PLAN.md)
 
 ## Prototype desktop controls
 
