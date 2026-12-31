@@ -245,7 +245,7 @@ app.post<{ Params: { playerId: string } }>("/v1/friends/requests/:playerId/accep
 app.post<{ Body: { mode: "solo" | "duo" | "squad"; region?: string } }>("/v1/matchmaking/queue", async (request, reply) => {
   const user = authenticate(request as AuthRequest);
   const { mode, region: requestedRegion } = request.body ?? {};
-  if (!["solo", "duo", "squad"].includes(mode)) return reply.code(400).send({ error: "Mode must be solo, duo or squad." });
+  if (mode !== "solo" && mode !== "duo" && mode !== "squad") return reply.code(400).send({ error: "Mode must be solo, duo or squad." });
   const regionCode = typeof requestedRegion === "string" && /^[a-z0-9-]{2,16}$/i.test(requestedRegion)
     ? requestedRegion.toLowerCase() : "unassigned";
   const db = databaseRequired();
