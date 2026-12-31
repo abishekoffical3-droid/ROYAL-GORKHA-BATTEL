@@ -24,6 +24,13 @@ var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravi
 
 func _ready() -> void:
 	_ensure_input_actions()
+	var config := ConfigFile.new()
+	if config.load("user://player_settings.cfg") == OK:
+		mouse_sensitivity = float(config.get_value("controls", "sensitivity", mouse_sensitivity))
+		var volume := float(config.get_value("audio", "master_volume", 0.8))
+		var master_bus := AudioServer.get_bus_index("Master")
+		if master_bus >= 0:
+			AudioServer.set_bus_volume_linear(master_bus, volume)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
