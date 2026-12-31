@@ -15,6 +15,9 @@ var character_select: OptionButton
 var collection_panel: PanelContainer
 var cosmetic_select: OptionButton
 var party_panel: PanelContainer
+var progress_panel: PanelContainer
+var progress_label: Label
+var mission_list: VBoxContainer
 
 func _ready() -> void:
 	_build()
@@ -88,6 +91,10 @@ func _build() -> void:
 	collection.text = "COLLECTION"
 	collection.pressed.connect(func(): collection_panel.visible = true)
 	right.add_child(collection)
+	var progress_button := Button.new()
+	progress_button.text = "MISSIONS & PROGRESS"
+	progress_button.pressed.connect(_show_progress)
+	right.add_child(progress_button)
 	var settings := Button.new()
 	settings.text = "SETTINGS"
 	settings.pressed.connect(_show_settings)
@@ -98,6 +105,7 @@ func _build() -> void:
 	_build_character_panel()
 	_build_collection_panel()
 	_build_party_panel()
+	_build_progress_panel()
 	_apply_graphics_preset(int(_load_setting("graphics", "preset", 1)))
 
 func _build_settings_panel() -> void:
@@ -181,9 +189,15 @@ func _build_collection_panel() -> void:
 	content.add_child(_label("Cosmetic items - no gameplay advantage", 12, Color(0.72, 0.79, 0.87)))
 	cosmetic_select = OptionButton.new()
 	cosmetic_select.add_item("Gorkha Heritage Outfit")
-	cosmetic_select.add_item("Himalayan Explorer Outfit")
-	cosmetic_select.add_item("Crimson Festival Outfit")
-	cosmetic_select.select(clampi(int(_load_setting("collection", "equipped_cosmetic", 0)), 0, 2))
+	cosmetic_select.add_item("Himalayan Explorer Outfit - Level 2")
+	cosmetic_select.add_item("Crimson Festival Outfit - Level 3")
+	var owned := LocalProgression.get_owned_cosmetics()
+	for i in range(3):
+		var keys := ["heritage_outfit", "himalayan_outfit", "festival_outfit"]
+		if not LocalProgression.is_cosmetic_owned(keys[i]):
+			cosmetic_select.set_item_disabled(i, true)
+	var equipped := ["heritage_outfit", "himalayan_outfit", "festival_outfit"].find(LocalProgression.get_equipped_cosmetic())
+	cosmetic_select.select(maxi(0, equipped))
 	content.add_child(cosmetic_select)
 	var equip := Button.new()
 	equip.text = "EQUIP COSMETIC"
@@ -194,15 +208,52 @@ func _build_collection_panel() -> void:
 	close.pressed.connect(func(): collection_panel.visible = false)
 	content.add_child(close)
 
+func _build_progress_panel() -> void:
+	progress_panel = _make_overlay_panel(Rect2(-260, -220, 520, 440))
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	progress_panel.add_child(content)
+	content.add_child(_label("PLAYER PROGRESSION", 22))
+	progress_label = _label("", 13)
+	content.add_child(progress_label)
+	content.add_child(HSeparator.new())
+	content.add_child(_label("DAILY-STYLE TRAINING MISSIONS", 15))
+	mission_list = VBoxContainer.new()
+	mission_list.add_theme_constant_override("separation", 8)
+	content.add_child(mission_list)
+	var close := Button.new()
+	close.text = "CLOSE"
+	close.pressed.connect(func(): progress_panel.visible = false)
+	content.add_child(close)
+	_refresh_progress_panel()
+
+func _show_progress() -> void:
+	_refresh_progress_panel()
+	progress_panel.visible = true
+
+func _refresh_progress_panel() -> void:
+	if not is_instance_valid(progress_label) or not is_instance_valid(mission_list):
+		return
+	var summary: Dictionary = LocalProgression.get_progress_summary()
+	var seconds := int(summary["seconds_played"])
+	progress_label.text = "LEVEL %d  |  %d XP\nTraining sessions: %d  |  Time played: %02d:%02d\nSupplies collected: %d  |  Landmarks visited: %d" % [summary["level"], summary["experience"], summary["training_sessions"], seconds / 60, seconds % 60, summary["supplies_collected"], summary["landmarks_visited"]]
+	for child in mission_list.get_children():
+		child.queue_free()
+	for mission in LocalProgression.get_missions():
+		var current := int(mission["progress"])
+		var target := int(mission["target"])
+		var line := _label("%s  |  %d / %d  |  %s\n%s" % [mission["title"], current, target, mission["reward"], mission["description"]], 12)
+		mission_list.add_child(line)
+
 func _save_cosmetic() -> void:
 	var config := ConfigFile.new()
 	config.load(SETTINGS_PATH)
-	config.set_value("collection", "equipped_cosmetic", cosmetic_select.selected)
-	if config.save(SETTINGS_PATH) == OK:
-		status_label.text = "Cosmetic equipped on this device."
-		collection_panel.visible = false
-	else:
-		status_label.text = "Could not save cosmetic selection."
+	var keys := ["heritage_outfit", "himalayan_outfit", "festival_outfit"]
+	if cosmetic_select.selected < 0 or not LocalProgression.equip_cosmetic(keys[cosmetic_select.selected]):
+		status_label.text = "That cosmetic is locked. Earn levels through training missions."
+		return
+	status_label.text = "Cosmetic equipped on this device."
+	collection_panel.visible = false
 
 func _build_party_panel() -> void:
 	party_panel = _make_overlay_panel(Rect2(-230, -145, 460, 290))
