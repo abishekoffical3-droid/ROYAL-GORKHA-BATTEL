@@ -94,6 +94,10 @@ func _add_xp(amount: int) -> void:
 		level += 1
 	data.set_value("profile", "experience", xp)
 	data.set_value("profile", "level", level)
+	if level >= 2:
+		data.set_value("collection", "himalayan_outfit", true)
+	if level >= 3:
+		data.set_value("collection", "festival_outfit", true)
 
 func get_owned_cosmetics() -> Array[String]:
 	var owned: Array[String] = []
