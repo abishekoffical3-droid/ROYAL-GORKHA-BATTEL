@@ -5,46 +5,62 @@ const PlayerScene = preload("res://scenes/player.tscn")
 const HudScript = preload("res://scripts/game_hud.gd")
 const SafeZoneScript = preload("res://scripts/safe_zone.gd")
 const MatchFlowScript = preload("res://scripts/match_flow.gd")
+const LobbyScript = preload("res://scripts/lobby_ui.gd")
 
-var player: CharacterBody3D
-var hud: CanvasLayer
-var match_flow: Node
-var safe_zone: Node3D
+var lobby_layer: CanvasLayer
+var match_root: Node3D
 
 func _ready() -> void:
-	_setup_world()
-	_spawn_player()
-	_setup_match_systems()
-	_setup_hud()
-	print("ROYAL GORKHA BATTLE: local training prototype initialized.")
+	_show_lobby()
+	print("ROYAL GORKHA BATTLE: lobby shell initialized.")
 
-func _setup_world() -> void:
+func _show_lobby() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	lobby_layer = CanvasLayer.new()
+	lobby_layer.name = "LobbyLayer"
+	add_child(lobby_layer)
+	var lobby := Control.new()
+	lobby.set_script(LobbyScript)
+	lobby_layer.add_child(lobby)
+	lobby.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lobby.connect("start_training_requested", _start_training)
+
+func _start_training(_mode: String) -> void:
+	if is_instance_valid(lobby_layer):
+		lobby_layer.queue_free()
+	match_root = Node3D.new()
+	match_root.name = "LocalTrainingMatch"
+	add_child(match_root)
 	var world := WorldBlockoutScript.new()
 	world.name = "GorkhaHighlandsBlockout"
-	add_child(world)
+	match_root.add_child(world)
 	world.build_world()
 
-func _spawn_player() -> void:
-	player = PlayerScene.instantiate() as CharacterBody3D
+	var player := PlayerScene.instantiate() as CharacterBody3D
 	player.name = "LocalPlayer"
 	player.position = Vector3(0, 0.15, 20)
 	player.add_to_group("battle_players")
-	add_child(player)
+	match_root.add_child(player)
 
-func _setup_match_systems() -> void:
-	match_flow = MatchFlowScript.new()
+	var match_flow := MatchFlowScript.new()
 	match_flow.name = "MatchFlow"
-	add_child(match_flow)
+	match_root.add_child(match_flow)
 	match_flow.start_local_training()
-	safe_zone = SafeZoneScript.new()
-	safe_zone.name = "SafeZone"
-	add_child(safe_zone)
 
-func _setup_hud() -> void:
-	hud = CanvasLayer.new()
-	hud.name = "GameHUD"
-	add_child(hud)
-	var hud_root := Control.new()
-	hud_root.set_script(HudScript)
-	hud.add_child(hud_root)
-	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var safe_zone := SafeZoneScript.new()
+	safe_zone.name = "SafeZone"
+	match_root.add_child(safe_zone)
+
+	var hud_layer := CanvasLayer.new()
+	hud_layer.name = "GameHUD"
+	match_root.add_child(hud_layer)
+	var hud := Control.new()
+	hud.set_script(HudScript)
+	hud_layer.add_child(hud)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.connect("return_to_lobby_requested", _return_to_lobby)
+
+func _return_to_lobby() -> void:
+	if is_instance_valid(match_root):
+		match_root.queue_free()
+	_show_lobby()
