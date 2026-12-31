@@ -276,8 +276,8 @@ func _make_overlay_panel(rect: Rect2) -> PanelContainer:
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.offset_left = rect.position.x
 	panel.offset_top = rect.position.y
-	panel.offset_right = rect.size.x
-	panel.offset_bottom = rect.size.y
+	panel.offset_right = rect.position.x + rect.size.x
+	panel.offset_bottom = rect.position.y + rect.size.y
 	add_child(panel)
 	return panel
 
