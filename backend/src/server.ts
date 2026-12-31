@@ -276,9 +276,11 @@ app.get("/v1/matchmaking/queue", async (request) => {
 
 if (pool) {
   try {
-    const migrationPath = fileURLToPath(new URL("../db/migrations/001_initial_schema.sql", import.meta.url));
-    await pool.query(await readFile(migrationPath, "utf8"));
-    app.log.info("Database schema is ready.");
+    for (const migrationFile of ["001_initial_schema.sql", "002_social_matchmaking.sql"]) {
+      const migrationPath = fileURLToPath(new URL(`../db/migrations/${migrationFile}`, import.meta.url));
+      await pool.query(await readFile(migrationPath, "utf8"));
+    }
+    app.log.info("Database schema and social/matchmaking tables are ready.");
   } catch (error) {
     app.log.error(error, "Database initialization failed");
     process.exit(1);
