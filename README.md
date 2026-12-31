@@ -7,6 +7,8 @@ An original Nepal-inspired 3D battle royale project built with free/open-source 
 **Phase 1 — Local gameplay foundation (in progress).**
 
 The repository currently includes:
+- Lobby with local guest profile, selectable original character roster, cosmetic collection preview and local party-room preview.
+- Device-persisted player name, character/cosmetic selection, sensitivity, master volume and graphics preset.
 - Godot 4 project and a procedural greybox of the original Gorkha Highlands map.
 - A local third-person player prototype with movement, sprint, jump and camera look.
 - Prototype firing, reload, health and armor state.
@@ -15,17 +17,18 @@ The repository currently includes:
 - Original weapon and item catalog data.
 - Fastify/TypeScript backend foundation, PostgreSQL initial schema and backend CI.
 
-These are development foundations. They have not yet been verified as a complete playable build, and the game is **not yet an online multiplayer release**.
+The lobby and local profile features are development foundations. Character models are still placeholder geometry, the party room is a UI preview only, and online login, friends, matchmaking and multiplayer are not connected. The game has **not yet been verified as a complete playable build** and is not an online multiplayer release.
 
 ## Planned game systems
 
-- Main menu, player profile and lobby.
+- Main menu, local player profile and lobby shell.
+- Local character selection, cosmetic collection/equip state, party-room preview and saved settings.
 - Solo, Duo and Squad queues.
 - Matchmaking and dedicated authoritative game servers.
 - Original large-scale Nepal-inspired maps and points of interest.
 - Loot, inventory, equipment and weapon balancing.
 - Safe-zone phases, combat, spectating and match results.
-- Progression, missions, cosmetics, settings and accessibility.
+- Online progression, missions, guilds, social features, cosmetics catalog and accessibility.
 - Android touch controls, performance profiles and device testing.
 
 ## Prototype desktop controls
