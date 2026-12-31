@@ -90,6 +90,7 @@ func _build() -> void:
 	right.add_spacer(false)
 	right.add_child(_label("Build status: Offline prototype", 12, Color(0.72, 0.79, 0.87)))
 	_build_settings_panel()
+	_apply_graphics_preset(int(_load_setting("graphics", "preset", 1)))
 
 func _build_settings_panel() -> void:
 	settings_panel = PanelContainer.new()
@@ -158,6 +159,7 @@ func _save_settings() -> void:
 		var bus := AudioServer.get_bus_index("Master")
 		if bus >= 0:
 			AudioServer.set_bus_volume_linear(bus, master_volume_slider.value)
+		_apply_graphics_preset(graphics_select.selected)
 		status_label.text = "Settings saved on this device."
 		settings_panel.visible = false
 	else:
@@ -168,6 +170,11 @@ func _save_profile() -> void:
 	config.load(SETTINGS_PATH)
 	config.set_value("profile", "display_name", _safe_player_name())
 	config.save(SETTINGS_PATH)
+
+func _apply_graphics_preset(preset: int) -> void:
+	var scale_values := [0.75, 1.0, 1.15]
+	var selected := clampi(preset, 0, scale_values.size() - 1)
+	get_viewport().scaling_3d_scale = scale_values[selected]
 
 func _safe_player_name() -> String:
 	var value := player_name_input.text.strip_edges()
