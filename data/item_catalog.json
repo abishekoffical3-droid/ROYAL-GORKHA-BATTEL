@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "items": [
+    {"id":"med_kit_small","name":"FIELD MED KIT","category":"healing","stack_limit":3,"effect":"restore_health","amount":35},
+    {"id":"armor_plate","name":"ARMOR PLATE","category":"armor","stack_limit":3,"effect":"restore_armor","amount":25},
+    {"id":"ammo_light","name":"LIGHT AMMO","category":"ammunition","stack_limit":180,"effect":"ammo","amount":30},
+    {"id":"ammo_heavy","name":"HEAVY AMMO","category":"ammunition","stack_limit":120,"effect":"ammo","amount":20},
+    {"id":"smoke_device","name":"SMOKE DEVICE","category":"utility","stack_limit":2,"effect":"deploy_smoke","amount":1}
+  ]
+}
