@@ -1,5 +1,7 @@
 extends Control
 
+signal return_to_lobby_requested
+
 var match_seconds := 0.0
 var paused := false
 var timer_label: Label
@@ -108,6 +110,13 @@ func _build_pause_panel() -> void:
 	var hint := _label("WASD Move  |  Shift Sprint  |  Space Jump\nMouse Fire  |  R Reload  |  E Collect  |  Esc Pause", 11)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(hint)
+	var leave := Button.new()
+	leave.text = "RETURN TO LOBBY"
+	leave.pressed.connect(func():
+		_set_paused(false)
+		return_to_lobby_requested.emit()
+	)
+	content.add_child(leave)
 
 func _on_sensitivity_changed(value: float) -> void:
 	if is_instance_valid(local_player):
