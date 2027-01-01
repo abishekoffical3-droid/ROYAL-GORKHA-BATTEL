@@ -100,6 +100,33 @@ func get_missions() -> Array[Dictionary]:
 		{"title": "Highland Explorer", "description": "Visit 3 map landmarks", "progress": mini(3, int(data.get_value("missions", "visit_3_landmarks", 0))), "target": 3, "reward": "100 XP"}
 	]
 
+func get_mission_status() -> Array[Dictionary]:
+	var missions := get_missions()
+	var keys := ["supplies_5", "training_10m", "visit_3_landmarks"]
+	var claimed_keys := ["reward_supplies_claimed", "reward_training_claimed", "reward_landmarks_claimed"]
+	for index in range(missions.size()):
+		var mission: Dictionary = missions[index]
+		mission["id"] = keys[index]
+		mission["claimed"] = bool(data.get_value("missions", claimed_keys[index], false))
+		mission["completed"] = int(mission["progress"]) >= int(mission["target"])
+		mission["fraction"] = clampf(float(mission["progress"]) / float(mission["target"]), 0.0, 1.0)
+		missions[index] = mission
+	return missions
+
+func get_total_mission_count() -> int:
+	var completed := 0
+	for mission in get_mission_status():
+		if bool(mission["completed"]):
+			completed += 1
+	return completed
+
+func get_xp_to_next_level() -> int:
+	var level := get_player_level()
+	return maxi(0, level * XP_PER_LEVEL - get_experience() % (level * XP_PER_LEVEL))
+
+func get_equipped_cosmetic_label() -> String:
+	return str(get_equipped_cosmetic()).replace("_", " ").capitalize()
+
 func _add_xp(amount: int) -> void:
 	var xp := get_experience() + maxi(0, amount)
 	var level := 1
