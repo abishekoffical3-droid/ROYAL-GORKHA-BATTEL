@@ -2,6 +2,7 @@ extends CharacterBody3D
 class_name BattlePlayer
 
 signal eliminated
+signal loot_collected(item_name: String, item_type: String, amount: int)
 
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 8.0
@@ -10,6 +11,7 @@ signal eliminated
 
 var health: int = 100
 var is_eliminated := false
+var supplies_collected_this_match := 0
 var armor: int = 0
 var magazine_ammo: int = 30
 var reserve_ammo: int = 90
@@ -133,11 +135,38 @@ func _reload() -> void:
 	_is_reloading = false
 
 func _try_pickup() -> void:
+	if is_eliminated:
+		return
 	for area in interaction_area.get_overlapping_areas():
 		if area.has_method("collect") and area.collect(self):
-			LocalProgression.record_supply_collected()
-			print("Collected supply.")
 			return
+
+func collect_loot(item_name: String, item_type: String, amount: int) -> bool:
+	if is_eliminated:
+		return false
+	var value := maxi(0, amount)
+	match item_type:
+		"ammo":
+			if value == 0 or reserve_ammo >= 240:
+				return false
+			var before := reserve_ammo
+			add_ammo(value)
+			if reserve_ammo == before:
+				return false
+		"armor":
+			if value == 0 or armor >= 100:
+				return false
+			armor = mini(100, armor + value)
+		"medkit":
+			if value == 0 or health >= 100:
+				return false
+			health = mini(100, health + value)
+		_:
+			return false
+	supplies_collected_this_match += 1
+	LocalProgression.record_supply_collected()
+	loot_collected.emit(item_name, item_type, value)
+	return true
 
 func apply_damage(amount: int) -> void:
 	if is_eliminated:
