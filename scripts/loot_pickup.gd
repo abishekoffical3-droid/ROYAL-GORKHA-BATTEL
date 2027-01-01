@@ -6,16 +6,9 @@ class_name LootPickup
 @export var amount: int = 30
 
 func collect(player: Node) -> bool:
-	if player == null:
+	if player == null or not player.has_method("collect_loot"):
 		return false
-	match item_type:
-		"ammo":
-			player.add_ammo(amount)
-		"armor":
-			player.armor = mini(100, player.armor + amount)
-		"medkit":
-			player.health = mini(100, player.health + amount)
-		_:
-			return false
+	if not player.collect_loot(item_name, item_type, amount):
+		return false
 	queue_free()
 	return true
