@@ -19,11 +19,19 @@ func build_world() -> void:
 	_add_pickup("Ammo Cache", "ammo", 30, Vector3(4, 0.6, 18), Color(0.88, 0.68, 0.20))
 	_add_pickup("Armor Plate", "armor", 25, Vector3(-5, 0.6, 16), Color(0.22, 0.55, 0.88))
 	_add_pickup("Field Med Kit", "medkit", 35, Vector3(8, 0.6, 24), Color(0.22, 0.78, 0.42))
+	_add_pickup("Market Ammo Box", "ammo", 24, Vector3(-31, 0.6, -14), Color(0.88, 0.68, 0.20))
+	_add_pickup("Pinewatch Armor", "armor", 20, Vector3(-31, 0.6, 32), Color(0.22, 0.55, 0.88))
+	_add_pickup("Citadel Med Kit", "medkit", 25, Vector3(5, 0.6, -35), Color(0.22, 0.78, 0.42))
+	_add_pickup("Terrace Ammo Cache", "ammo", 30, Vector3(30, 0.6, -23), Color(0.88, 0.68, 0.20))
+	_add_pickup("Ridge Armor Plate", "armor", 25, Vector3(32, 0.6, 32), Color(0.22, 0.55, 0.88))
+	_add_pickup("Bridge Supply Pack", "ammo", 18, Vector3(-3, 0.6, 11), Color(0.88, 0.68, 0.20))
 	_add_scenery()
 	_add_box("MarketRoad", Vector3(-20, 0.025, -17), Vector3(24, 0.08, 3.2), Color(0.34, 0.31, 0.26), false)
 	_add_box("CitadelTrail", Vector3(0, 0.03, -30), Vector3(3.0, 0.08, 20), Color(0.38, 0.34, 0.28), false)
 	_add_box("RiverPathWest", Vector3(-8, 0.025, 8), Vector3(12, 0.08, 2.2), Color(0.37, 0.33, 0.27), false)
 	_add_box("RiverPathEast", Vector3(8, 0.025, 8), Vector3(12, 0.08, 2.2), Color(0.37, 0.33, 0.27), false)
+	_add_box("CitadelCourtyard", Vector3(0, 0.035, -39), Vector3(19, 0.08, 14), Color(0.42, 0.39, 0.34), false)
+	_add_box("TerraceFootpath", Vector3(25, 0.035, -13), Vector3(2.5, 0.08, 15), Color(0.38, 0.34, 0.27), false)
 
 func _add_scenery() -> void:
 	var tree_positions := [
