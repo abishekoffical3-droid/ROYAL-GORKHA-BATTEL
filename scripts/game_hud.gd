@@ -12,6 +12,7 @@ var ammo_label: Label
 var pause_panel: PanelContainer
 var local_player: Node
 var safe_zone: Node
+var match_flow: Node
 var profile_label: Label
 var results_panel: PanelContainer
 var results_text: Label
@@ -23,6 +24,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	local_player = get_parent().get_parent().get_node_or_null("LocalPlayer")
 	safe_zone = get_parent().get_parent().get_node_or_null("SafeZone")
+	match_flow = get_parent().get_parent().get_node_or_null("MatchFlow")
 	_build_hud()
 	if is_instance_valid(local_player) and local_player.has_signal("eliminated"):
 		local_player.eliminated.connect(_on_player_eliminated)
@@ -30,7 +32,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if not paused:
-		match_seconds += delta
+		if is_instance_valid(match_flow):
+			match_seconds = match_flow.elapsed_seconds
+		else:
+			match_seconds += delta
 	_update_labels()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -201,6 +206,8 @@ func _build_results_panel() -> void:
 	content.add_child(continue_button)
 
 func _show_match_results() -> void:
+	if is_instance_valid(match_flow):
+		match_flow.finish_match()
 	results_heading.text = "TRAINING SUMMARY"
 	paused = true
 	get_tree().paused = true
@@ -215,6 +222,8 @@ func _show_match_results() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _on_player_eliminated() -> void:
+	if is_instance_valid(match_flow):
+		match_flow.finish_match()
 	if session_recorded:
 		return
 	paused = true
