@@ -3,6 +3,9 @@ class_name BattlePlayer
 
 signal eliminated
 signal loot_collected(item_name: String, item_type: String, amount: int)
+signal vitals_changed(health_value: int, armor_value: int)
+signal ammo_changed(magazine: int, reserve: int)
+signal movement_state_changed(state_name: String)
 
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 8.0
@@ -11,6 +14,9 @@ signal loot_collected(item_name: String, item_type: String, amount: int)
 
 var health: int = 100
 var is_eliminated := false
+var is_sprinting := false
+var is_jumping := false
+var movement_state := "IDLE"
 var supplies_collected_this_match := 0
 var armor: int = 0
 var magazine_ammo: int = 30
@@ -40,38 +46,10 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _apply_saved_appearance() -> void:
-	var config := ConfigFile.new()
-	if config.load("user://player_settings.cfg") != OK:
-		return
-	var character_index := clampi(int(config.get_value("profile", "character_index", 0)), 0, 2)
-	var equipped_key := LocalProgression.get_equipped_cosmetic()
-	var cosmetic_index := ["heritage_outfit", "himalayan_outfit", "festival_outfit"].find(equipped_key)
-	cosmetic_index = clampi(cosmetic_index, 0, 2)
-	var character_colors := [
-		Color(0.20, 0.48, 0.36),
-		Color(0.30, 0.42, 0.68),
-		Color(0.62, 0.30, 0.24)
-	]
-	var cosmetic_tints := [
-		Color(1.0, 1.0, 1.0),
-		Color(0.82, 0.92, 1.0),
-		Color(1.0, 0.78, 0.72)
-	]
-	var body := get_node_or_null("BodyMesh") as MeshInstance3D
-	if body:
-		var material := StandardMaterial3D.new()
-		material.albedo_color = character_colors[character_index] * cosmetic_tints[cosmetic_index]
-		material.roughness = 0.82
-		body.material_override = material
-		var head := get_node_or_null("HeadMesh") as MeshInstance3D
-		if head:
-			var head_material := StandardMaterial3D.new()
-			head_material.albedo_color = Color(0.72, 0.48, 0.34) if character_index != 1 else Color(0.58, 0.37, 0.28)
-			head_material.roughness = 0.9
-			head.material_override = head_material
-		var collar := get_node_or_null("CollarMesh") as MeshInstance3D
-		if collar:
-			collar.material_override = material
+	# CharacterVisualRig reads the saved character and cosmetic selection itself.
+	var visual := get_node_or_null("CharacterVisual") as CharacterVisualRig
+	if visual and visual.has_method("refresh_appearance"):
+		visual.refresh_appearance()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -100,7 +78,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 	var input_vector := Input.get_vector("player_left", "player_right", "player_forward", "player_back")
 	var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
-	var speed := sprint_speed if Input.is_action_pressed("player_sprint") else walk_speed
+	is_sprinting = Input.is_action_pressed("player_sprint") and direction.length() > 0.01
+	is_jumping = not is_on_floor()
+	var speed := sprint_speed if is_sprinting else walk_speed
 	if direction.length() > 0.01:
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
@@ -108,11 +88,16 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 6.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 6.0 * delta)
 	move_and_slide()
+	var next_state := "AIRBORNE" if not is_on_floor() else ("SPRINT" if is_sprinting else ("RUN" if direction.length() > 0.01 else "IDLE"))
+	if next_state != movement_state:
+		movement_state = next_state
+		movement_state_changed.emit(movement_state)
 
 func _fire() -> void:
 	if is_eliminated or _is_reloading or _fire_cooldown > 0.0 or magazine_ammo <= 0:
 		return
 	magazine_ammo -= 1
+	ammo_changed.emit(magazine_ammo, reserve_ammo)
 	_fire_cooldown = fire_interval
 	var origin := camera.global_position
 	var target := origin + (-camera.global_transform.basis.z * 120.0)
@@ -133,6 +118,7 @@ func _reload() -> void:
 	magazine_ammo += loaded
 	reserve_ammo -= loaded
 	_is_reloading = false
+	ammo_changed.emit(magazine_ammo, reserve_ammo)
 
 func _try_pickup() -> void:
 	if is_eliminated:
@@ -153,6 +139,7 @@ func collect_loot(item_name: String, item_type: String, amount: int) -> bool:
 			add_ammo(value)
 			if reserve_ammo == before:
 				return false
+			ammo_changed.emit(magazine_ammo, reserve_ammo)
 		"armor":
 			if value == 0 or armor >= 100:
 				return false
@@ -165,6 +152,7 @@ func collect_loot(item_name: String, item_type: String, amount: int) -> bool:
 			return false
 	supplies_collected_this_match += 1
 	LocalProgression.record_supply_collected()
+	vitals_changed.emit(health, armor)
 	loot_collected.emit(item_name, item_type, value)
 	return true
 
@@ -176,8 +164,11 @@ func apply_damage(amount: int) -> void:
 	armor -= absorbed
 	remaining -= absorbed
 	health = maxi(0, health - remaining)
+	vitals_changed.emit(health, armor)
 	if health == 0:
 		is_eliminated = true
+		movement_state = "ELIMINATED"
+		movement_state_changed.emit(movement_state)
 		velocity = Vector3.ZERO
 		eliminated.emit()
 
