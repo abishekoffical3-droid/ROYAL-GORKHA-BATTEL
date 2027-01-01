@@ -121,8 +121,12 @@ func get_total_mission_count() -> int:
 	return completed
 
 func get_xp_to_next_level() -> int:
-	var level := get_player_level()
-	return maxi(0, level * XP_PER_LEVEL - get_experience() % (level * XP_PER_LEVEL))
+	var remaining := get_experience()
+	var level := 1
+	while remaining >= level * XP_PER_LEVEL:
+		remaining -= level * XP_PER_LEVEL
+		level += 1
+	return maxi(0, level * XP_PER_LEVEL - remaining)
 
 func get_equipped_cosmetic_label() -> String:
 	return str(get_equipped_cosmetic()).replace("_", " ").capitalize()
