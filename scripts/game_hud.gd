@@ -9,6 +9,9 @@ var zone_label: Label
 var health_bar: ProgressBar
 var armor_label: Label
 var ammo_label: Label
+var supplies_label: Label
+var notification_label: Label
+var _notification_time := 0.0
 var pause_panel: PanelContainer
 var local_player: Node
 var safe_zone: Node
@@ -28,9 +31,15 @@ func _ready() -> void:
 	_build_hud()
 	if is_instance_valid(local_player) and local_player.has_signal("eliminated"):
 		local_player.eliminated.connect(_on_player_eliminated)
+	if is_instance_valid(local_player) and local_player.has_signal("loot_collected"):
+		local_player.loot_collected.connect(_on_loot_collected)
 	set_process(true)
 
 func _process(delta: float) -> void:
+	if _notification_time > 0.0:
+		_notification_time = maxf(0.0, _notification_time - delta)
+		if _notification_time == 0.0 and is_instance_valid(notification_label):
+			notification_label.text = ""
 	if not paused:
 		if is_instance_valid(match_flow):
 			match_seconds = match_flow.elapsed_seconds
@@ -83,8 +92,20 @@ func _build_hud() -> void:
 	armor_label = _label("ARMOR  0", 13)
 	status.add_child(armor_label)
 	bottom.add_spacer(false)
+	var right_status := VBoxContainer.new()
+	right_status.alignment = BoxContainer.ALIGNMENT_END
+	bottom.add_child(right_status)
 	ammo_label = _label("KUKRI-AR  |  30 / 90", 20)
-	bottom.add_child(ammo_label)
+	right_status.add_child(ammo_label)
+	supplies_label = _label("SUPPLIES  0", 13)
+	right_status.add_child(supplies_label)
+	notification_label = _label("", 15)
+	notification_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	notification_label.offset_top = 76
+	notification_label.offset_left = -180
+	notification_label.offset_right = 180
+	notification_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(notification_label)
 
 	var minimap := Control.new()
 	minimap.set_script(MinimapScript)
@@ -217,7 +238,8 @@ func _show_match_results() -> void:
 		session_recorded = true
 	var seconds := int(match_seconds)
 	var summary: Dictionary = LocalProgression.get_progress_summary()
-	results_text.text = "Session time: %02d:%02d\nPlayer level: %d\nTotal XP: %d\nSupplies collected overall: %d\nLandmarks discovered: %d" % [seconds / 60, seconds % 60, summary["level"], summary["experience"], summary["supplies_collected"], summary["landmarks_visited"]]
+	var match_supplies := int(local_player.supplies_collected_this_match) if is_instance_valid(local_player) else 0
+	results_text.text = "Session time: %02d:%02d\nPlayer level: %d\nTotal XP: %d\nSupplies this session: %d\nSupplies collected overall: %d\nLandmarks discovered: %d" % [seconds / 60, seconds % 60, summary["level"], summary["experience"], match_supplies, summary["supplies_collected"], summary["landmarks_visited"]]
 	results_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -233,8 +255,9 @@ func _on_player_eliminated() -> void:
 	session_recorded = true
 	var seconds := int(match_seconds)
 	var summary: Dictionary = LocalProgression.get_progress_summary()
+	var match_supplies := int(local_player.supplies_collected_this_match) if is_instance_valid(local_player) else 0
 	results_heading.text = "SESSION ENDED"
-	results_text.text = "Your training session has ended.\nSession time: %02d:%02d\nPlayer level: %d\nTotal XP: %d\nSupplies collected overall: %d\nLandmarks discovered: %d" % [seconds / 60, seconds % 60, summary["level"], summary["experience"], summary["supplies_collected"], summary["landmarks_visited"]]
+	results_text.text = "Your training session has ended.\nSession time: %02d:%02d\nPlayer level: %d\nTotal XP: %d\nSupplies this session: %d\nSupplies collected overall: %d\nLandmarks discovered: %d" % [seconds / 60, seconds % 60, summary["level"], summary["experience"], match_supplies, summary["supplies_collected"], summary["landmarks_visited"]]
 	results_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -266,6 +289,11 @@ func _update_labels() -> void:
 		health_bar.value = local_player.health
 		armor_label.text = "ARMOR  %d" % local_player.armor
 		ammo_label.text = "%s  |  %d / %d" % [local_player.weapon_name, local_player.magazine_ammo, local_player.reserve_ammo]
+		supplies_label.text = "SUPPLIES  %d" % local_player.supplies_collected_this_match
+
+func _on_loot_collected(item_name: String, item_type: String, _amount: int) -> void:
+	notification_label.text = "%s COLLECTED  |  %s" % [item_name.to_upper(), item_type.to_upper()]
+	_notification_time = 2.2
 
 func _label(value: String, font_size: int) -> Label:
 	var label := Label.new()
