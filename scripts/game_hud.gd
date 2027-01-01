@@ -20,6 +20,9 @@ var profile_label: Label
 var results_panel: PanelContainer
 var results_text: Label
 var results_heading: Label
+var mission_panel: PanelContainer
+var mission_text: Label
+var mission_refresh_time := 0.0
 var session_recorded := false
 const MinimapScript = preload("res://scripts/minimap.gd")
 
@@ -36,6 +39,10 @@ func _ready() -> void:
 	set_process(true)
 
 func _process(delta: float) -> void:
+	mission_refresh_time += delta
+	if mission_refresh_time >= 1.0:
+		mission_refresh_time = 0.0
+		_refresh_missions()
 	if _notification_time > 0.0:
 		_notification_time = maxf(0.0, _notification_time - delta)
 		if _notification_time == 0.0 and is_instance_valid(notification_label):
@@ -110,12 +117,14 @@ func _build_hud() -> void:
 	var minimap := Control.new()
 	minimap.set_script(MinimapScript)
 	minimap.tracked_player = local_player as Node3D
+	minimap.safe_zone = safe_zone
 	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	minimap.offset_left = -188
 	minimap.offset_top = 82
 	minimap.offset_right = -20
 	minimap.offset_bottom = 250
 	add_child(minimap)
+	_build_mission_panel()
 	_build_mobile_controls()
 	var crosshair := _label("+", 28)
 	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -128,6 +137,36 @@ func _build_hud() -> void:
 	add_child(crosshair)
 	_build_pause_panel()
 	_build_results_panel()
+
+func _build_mission_panel() -> void:
+	mission_panel = PanelContainer.new()
+	mission_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	mission_panel.offset_left = 20
+	mission_panel.offset_top = 82
+	mission_panel.offset_right = 255
+	mission_panel.offset_bottom = 226
+	mission_panel.modulate = Color(1, 1, 1, 0.92)
+	add_child(mission_panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 4)
+	mission_panel.add_child(content)
+	content.add_child(_label("FIELD OBJECTIVES", 14))
+	mission_text = _label("", 11)
+	mission_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(mission_text)
+	_refresh_missions()
+
+func _refresh_missions() -> void:
+	if not is_instance_valid(mission_text):
+		return
+	var lines := PackedStringArray()
+	for mission in LocalProgression.get_mission_status():
+		var progress := int(mission["progress"])
+		var target := int(mission["target"])
+		var title := str(mission["title"])
+		var status := "DONE" if bool(mission["completed"]) else "%d/%d" % [progress, target]
+		lines.append("%s  %s" % [title, status])
+	mission_text.text = "\\n".join(lines)
 
 func _build_mobile_controls() -> void:
 	var pad := VBoxContainer.new()
