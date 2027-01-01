@@ -12,14 +12,17 @@ The repository currently includes:
 - Godot 4 project and a procedural greybox of the original Gorkha Highlands map.
 - A local third-person player prototype with movement, sprint, jump and camera look.
 - Prototype firing, reload, health and armor state.
-- Supply pickups for ammunition, armor and health.
+- Supply pickups for ammunition, armor and health, distributed across the major map points of interest.
+- Live field-objective HUD for supply, training-time and landmark missions, with progress and completion states.
+- Minimap overlays for map grid, player heading, landmark locations and the moving safe-zone boundary.
+- Player state telemetry for health, armor, ammunition, sprinting, airborne movement and elimination; procedural character locomotion responds to idle, run, sprint and airborne states.
 - English training HUD and a pause panel with look-sensitivity setting.
 - Original weapon and item catalog data.
 - Fastify/TypeScript API with PostgreSQL-backed registration/login, profile/statistics records, friend requests/friend list and persistent matchmaking queue endpoints.
 - PostgreSQL schema migrations, bearer-token authentication, password hashing and API/auth rate limits.
 - CI workflow configured to start PostgreSQL and exercise account, profile, friends and matchmaking-queue API flows.
 
-The player visual now uses a procedural stylized rig with separate body parts and simple movement-driven limb animation; it is not yet a finished high-quality authored 3D model or full animation set. The Gorkha Highlands map has additional village facades, doors, windows, paths, lamp posts and rock clusters, but remains a procedural blockout rather than a completed production map. The backend API code is implemented, but it is not connected to a live PostgreSQL host until deployment secrets are configured. Matchmaking currently persists queue entries only: there is no allocator, deployed dedicated server or synchronized internet gameplay. LAN party connectivity remains a same-network foundation, not a public online service. Android performance and gameplay balance have not been measured on physical devices. The game is **not yet a complete playable online release**.
+The player visual now uses a procedural stylized rig with separate body parts and movement-state-driven limb animation; it remains a prototype rather than authored production character art. The HUD now shows the three progression missions and the minimap includes the safe-zone boundary; these systems are local prototype features. The player visual now uses a procedural stylized rig with separate body parts and simple movement-driven limb animation; it is not yet a finished high-quality authored 3D model or full animation set. The Gorkha Highlands map has additional village facades, doors, windows, paths, lamp posts and rock clusters, but remains a procedural blockout rather than a completed production map. The backend API code is implemented, but it is not connected to a live PostgreSQL host until deployment secrets are configured. Matchmaking currently persists queue entries only: there is no allocator, deployed dedicated server or synchronized internet gameplay. LAN party connectivity remains a same-network foundation, not a public online service. Android performance and gameplay balance have not been measured on physical devices. The game is **not yet a complete playable online release**.
 
 ## Planned game systems
 
