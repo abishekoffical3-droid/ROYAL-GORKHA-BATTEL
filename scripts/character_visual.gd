@@ -19,12 +19,28 @@ func _process(delta: float) -> void:
 	if actor:
 		horizontal_speed = Vector2(actor.velocity.x, actor.velocity.z).length()
 	var movement := clampf(horizontal_speed / 5.0, 0.0, 1.0)
-	var stride := sin(_time * (5.5 + movement * 5.0)) * movement * 0.78
-	_left_arm.rotation.x = lerpf(_left_arm.rotation.x, stride, delta * 10.0)
-	_right_arm.rotation.x = lerpf(_right_arm.rotation.x, -stride, delta * 10.0)
-	_left_leg.rotation.x = lerpf(_left_leg.rotation.x, -stride, delta * 10.0)
-	_right_leg.rotation.x = lerpf(_right_leg.rotation.x, stride, delta * 10.0)
-	_torso.position.y = lerpf(_torso.position.y, _base_y + absf(sin(_time * 11.0)) * movement * 0.045, delta * 12.0)
+	var sprinting := actor != null and bool(actor.get("is_sprinting"))
+	var eliminated := actor != null and bool(actor.get("is_eliminated"))
+	var airborne := actor != null and not actor.is_on_floor()
+	var cadence := 8.0 if sprinting else 5.5
+	var stride := sin(_time * cadence) * movement * (0.92 if sprinting else 0.62)
+	var arm_target := stride
+	var leg_target := -stride
+	if airborne:
+		arm_target = -0.55
+		leg_target = 0.35
+	if eliminated:
+		arm_target = 0.0
+		leg_target = 0.0
+	_left_arm.rotation.x = lerpf(_left_arm.rotation.x, arm_target, delta * 9.0)
+	_right_arm.rotation.x = lerpf(_right_arm.rotation.x, -arm_target, delta * 9.0)
+	_left_leg.rotation.x = lerpf(_left_leg.rotation.x, leg_target, delta * 9.0)
+	_right_leg.rotation.x = lerpf(_right_leg.rotation.x, -leg_target, delta * 9.0)
+	var bounce := absf(sin(_time * cadence * 2.0)) * movement * (0.055 if sprinting else 0.035)
+	if airborne:
+		bounce = 0.0
+	_torso.position.y = lerpf(_torso.position.y, _base_y + bounce, delta * 12.0)
+	_torso.rotation.z = lerpf(_torso.rotation.z, -0.08 if sprinting else 0.0, delta * 7.0)
 
 func _build_character() -> void:
 	var config := ConfigFile.new()
